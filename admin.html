@@ -109,6 +109,7 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
         <h2><svg class="ic" aria-hidden="true"><use href="#i-palm"></use></svg> Kontrol Sawit Recall — <span id="dCode">BOTB26</span></h2>
         <span class="pill live" id="dPhase">LOBBY</span>
         <span class="pill" id="dClock">--:--</span>
+        <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke semua tim">+1 mnt</button>
       </div>
       <p class="hint">Perubahan fase di sini otomatis memindahkan seluruh layar tim peserta secara real-time.</p>
       <div class="row no-print">
@@ -307,6 +308,10 @@ async function setPhase(phase,sec){
 $('#btnMem').onclick=()=>setPhase('mem',25*60);
 $('#btnRec').onclick=()=>setPhase('recall',15*60);
 $('#btnEnd').onclick=()=>setPhase('done',0);
+$('#btnAdd1m').onclick=async()=>{
+ const{data,error}=await sb.rpc('admin_extend_phase',{p_code:state.code,p_pin:state.pin,p_add_sec:60});
+ if(error){toast(error.message,'no');return}
+ updateHeader(data);toast('+1 menit ditambahkan ke semua device','ok')};
 $('#btnReset').onclick=async()=>{
  const{data,error}=await sb.rpc('admin_reset_room',{p_code:state.code,p_pin:state.pin});
  if(error){toast(error.message,'no');return}

@@ -175,6 +175,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 <header>
   <a class="logo" href="#" id="logoHome">BOTB <span>Battle of the Brain</span></a>
   <nav class="topbtns">
+    <a class="btn mini" href="/admin" title="Dashboard Admin">Admin</a>
     <button class="btn mini" id="btnTheme" title="Ganti tema">
       <svg class="ic" id="icMoon"><use href="#i-moon"></use></svg>
       <svg class="ic" id="icSun" hidden><use href="#i-sun"></use></svg>
@@ -188,29 +189,17 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 </header>
 <main>
 
-<!-- ============ MENU / PORTAL PESERTA ============ -->
+<!-- ============ MENU ============ -->
 <section class="v" id="v-menu">
-  <div class="hero" style="padding:1rem 0 1.2rem">
+  <div class="hero">
     <div class="tiles">
       <b style="--c:var(--blue);--r:-5deg">B</b><b style="--c:var(--yel);--t:#14213D;--r:3deg">O</b>
       <b style="--c:var(--pink);--r:-2deg">T</b><b style="--c:var(--grn);--t:#14213D;--r:5deg">B</b>
     </div>
-    <h1>Battle of the Brain</h1>
-    <p>Pilih nama tim kamu di bawah untuk masuk ke ruang lomba.</p>
+    <h1>Adu cepat, adu ingat, adu cermat</h1>
+    <p>Tiga babak Battle of the Brain dalam satu tempat. Timer, giliran, validasi jawaban, dan skor dihitung otomatis.</p>
   </div>
-  <div class="panel" id="playerPortal" style="max-width:560px;margin:0 auto">
-    <div class="bar">
-      <h3><svg class="ic"><use href="#i-palm"></use></svg> Sawit Recall — Masuk Tim</h3>
-      <div class="row" style="margin:0">
-        <input id="pRoomCode" maxlength="16" value="BOTB26" placeholder="Kode Room" style="width:120px;font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:10px;padding:.3em .6em;background:var(--bg);color:var(--ink)">
-        <button class="btn mini" id="pCheckRoom">Muat Tim</button>
-      </div>
-    </div>
-    <p class="hint" id="pPortalHint" style="margin:.4rem 0 .7rem">Memuat daftar tim resmi dari panitia…</p>
-    <div id="pTeamList" class="team-list" style="margin:0"></div>
-    <p style="text-align:center;margin:1rem 0 0"><a href="/admin" style="color:var(--mut);font-weight:700;font-size:.82rem">Dashboard Panitia (/admin)</a></p>
-  </div>
-  <div class="cards" id="menuCards" hidden style="margin-top:1.2rem">
+  <div class="cards" id="menuCards">
     <button class="card" data-go="v-math" style="--c:var(--blue);--t:#fff">
       <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 2</em><h3>Mathematic Puzzle Memories</h3>
       <p>Giliran dengan jeda 3 detik, mulai lewat Enter. Benar terus = giliran tetap.</p>
@@ -275,6 +264,18 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 <section class="v" id="v-recall" hidden>
   <div id="swSetup">
     <div class="bar"><h2><svg class="ic"><use href="#i-palm"></use></svg> Babak 4 — Sawit Recall</h2><button class="btn" data-back>← Menu</button></div>
+    <div class="panel" id="playerPortal" style="max-width:580px;margin:0 auto">
+      <div class="bar">
+        <h3>Pilih Tim Kamu</h3>
+        <div class="row" style="margin:0">
+          <input id="pRoomCode" maxlength="16" value="BOTB26" placeholder="Kode Room" style="width:120px;font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:10px;padding:.3em .6em;background:var(--bg);color:var(--ink)">
+          <button class="btn mini" id="pCheckRoom">Muat Tim</button>
+        </div>
+      </div>
+      <p class="hint" id="pPortalHint" style="margin:.4rem 0 .7rem">Memuat daftar tim resmi dari panitia…</p>
+      <div id="pTeamList" class="team-list" style="margin:0"></div>
+    </div>
+    <div id="swOfflineBox" hidden>
     <div class="panel">
       <h3>Mode Online Multi-Device (Realtime via Supabase)</h3>
       <p class="hint" style="margin-bottom:.4rem">Setiap tim memakai device masing-masing. Timer &amp; waktu submit (*tie-break*) disinkronkan langsung oleh server.</p>
@@ -321,6 +322,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
         <span class="pill" id="swPhotoCount">0/50 foto terpasang</span>
       </div>
       <div class="photo-grid" id="swPhotoGrid"></div>
+    </div>
     </div>
   </div>
   <div id="swMem" hidden>
@@ -525,7 +527,7 @@ function show(id){$$('.v').forEach(v=>v.hidden=v.id!==id);curView=id;scrollTo(0,
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{FX.click();
  const id=b.dataset.go;show(id);
  if(id==='v-math'){$('#mathSetup').hidden=false;$('#mathPlay').hidden=true;$('#mathRes').hidden=true}
- if(id==='v-recall')showSw('swSetup');
+ if(id==='v-recall'){showSw('swSetup');loadPortalTeams($('#pRoomCode')?.value||'BOTB26')}
  if(id==='v-track'){$('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true}}));
 $$('[data-back]').forEach(b=>b.addEventListener('click',()=>goHome()));
 
@@ -706,6 +708,7 @@ addEventListener('keydown',e=>{
  e.preventDefault();mathBeginClock()});
 
 function finishMath(done){stopAll();math.over=true;math.phase='over';FX.win();
+ syncRoundToAdmin('mpm',math.teams);
  const tot=t=>t.times.reduce((s,x)=>s+x,0);
  const rank=[...math.teams].sort((a,b)=>b.score-a.score||tot(a)-tot(b));
  const tieScore=rank.length>1&&rank[0].score===rank[1].score;
@@ -1254,6 +1257,7 @@ function ntResult(){clearInterval(nt.timerIv);nt.timerIv=null;
  const winners=rank.filter(t=>t.score===rank[0].score);
  const r=$('#ntRes');r.hidden=false;
  if(winners.length===1||nt.winner){
+  syncRoundToAdmin('nt',nt.teams);
   const w=nt.winner||winners[0];
   r.innerHTML=`<div class="panel res">
    <div class="kicker">${nt.winner?'DIPUTUSKAN LEWAT SOAL CADANGAN':'15 SOAL SELESAI'}</div>
@@ -1439,14 +1443,22 @@ async function rtSubmitFinal(score){
  await sb.rpc('submit_botb_recall',{p_room_code:rt.code,p_team_name:rt.team,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:score});
  toast('Jawaban berhasil dikirim ke server panitia!','ok')}
 
+async function syncRoundToAdmin(roundKey,teams){
+ if(!sb||!teams?.length)return;
+ const roomCode=(new URLSearchParams(location.search).get('room')||$('#pRoomCode')?.value||'BOTB26').trim().toUpperCase();
+ try{
+  await sb.from('botb_round_results').insert(teams.map(t=>({room_code:roomCode,round_key:roundKey,team_name:t.name,score:t.score})));
+  toast('Skor tersimpan ke Dashboard Admin','ok');
+ }catch(e){}}
+
 (function initRoute(){
  const p=new URLSearchParams(location.search);
  const room=p.get('room'),team=p.get('team'),view=p.get('view');
+ if(room&&$('#pRoomCode'))$('#pRoomCode').value=room.toUpperCase();
  if(view==='math'){show('v-math');$('#mathSetup').hidden=false;return}
  if(view==='track'){show('v-track');$('#ntSetup').hidden=false;return}
- if(view==='all'){$('#menuCards').hidden=false;$('#playerPortal').hidden=true;return}
  if(room&&team){rtJoinTeam(room,team);return}
- loadPortalTeams(room||'BOTB26');
+ if(room){show('v-recall');showSw('swSetup');loadPortalTeams(room);return}
 })();
 
 /* render awal manajer foto */

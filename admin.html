@@ -138,6 +138,15 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
         <div id="liveList" class="tlist"></div>
       </div>
     </div>
+
+    <div class="panel" style="margin-top:1rem">
+      <div class="bar">
+        <h3>Rekap Lintas Babak (MPM, Sawit Recall, Number Track)</h3>
+        <button class="btn mini no-print" id="btnRefreshAll">Muat Ulang</button>
+      </div>
+      <p class="hint">Skor akhir dari Babak 2 (MPM), Babak 4 (Sawit Recall), dan Babak 5 (Number Track) terakumulasi otomatis di sini.</p>
+      <div id="allRoundsList" class="tlist"></div>
+    </div>
   </section>
 </main>
 
@@ -212,6 +221,29 @@ async function loadTeams(){
    <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
   </div>`).join('')}
 
+async function loadAllRounds(){
+ const{data:rr}=await sb.from('botb_round_results').select('*').eq('room_code',state.code).order('created_at',{ascending:false});
+ const box=$('#allRoundsList');
+ const map={};
+ state.rows.forEach(r=>{map[r.team_name.toLowerCase()]={name:r.team_name,color:r.team_color||'#3A5BFF',mpm:null,sw:r.score,nt:null}});
+ (rr||[]).forEach(x=>{
+  const k=x.team_name.toLowerCase();
+  if(!map[k])map[k]={name:x.team_name,color:'#3A5BFF',mpm:null,sw:null,nt:null};
+  if(map[k][x.round_key]===null)map[k][x.round_key]=x.score;
+ });
+ const list=Object.values(map).map(t=>({...t,total:(t.mpm||0)+(t.sw||0)+(t.nt||0)})).sort((a,b)=>b.total-a.total);
+ if(!list.length){box.innerHTML='<p class="hint">Belum ada data nilai lintas babak.</p>';return}
+ box.innerHTML=list.map((t,i)=>`
+  <div class="titem">
+   <span class="sc" style="width:1.6rem">${i+1}.</span>
+   <span class="dot" style="background:${t.color}"></span>
+   <span class="nm">${t.name}</span>
+   <span class="tag">MPM: ${t.mpm??'—'}</span>
+   <span class="tag">Recall: ${t.sw??'—'}</span>
+   <span class="tag">Track: ${t.nt??'—'}</span>
+   <span class="sc">Total: ${t.total}</span>
+  </div>`).join('')}
+
 async function openRoom(code,pin){
  await syncClock();
  const{data:ex}=await sb.from('botb_rooms').select('*').eq('code',code).maybeSingle();
@@ -224,14 +256,18 @@ async function openRoom(code,pin){
  state.code=code;state.pin=pin;
  sessionStorage.setItem('botb_admin',JSON.stringify({code,pin}));
  $('#dCode').textContent=code;
+ document.querySelectorAll('header a[href*="view="]').forEach(a=>{
+  const u=new URL(a.href);u.searchParams.set('room',code);a.href=u.pathname+u.search});
  $('#loginView').hidden=true;$('#dashView').hidden=false;$('#btnLogout').hidden=false;
- updateHeader(room);await loadTeams();
+ updateHeader(room);await loadTeams();await loadAllRounds();
  if(state.chan)sb.removeChannel(state.chan);
  state.chan=sb.channel('admin_'+code)
-  .on('postgres_changes',{event:'*',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},()=>loadTeams())
+  .on('postgres_changes',{event:'*',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},async()=>{await loadTeams();await loadAllRounds()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'botb_round_results',filter:`room_code=eq.${code}`},()=>loadAllRounds())
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>updateHeader(p.new))
   .subscribe();
  toast('Dashboard Admin aktif: '+code,'ok')}
+$('#btnRefreshAll').onclick=loadAllRounds;
 
 $('#btnLogin').onclick=()=>{
  const code=($('#inCode').value.trim()||'BOTB26').toUpperCase(),pin=$('#inPin').value.trim();

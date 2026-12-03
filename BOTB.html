@@ -120,11 +120,23 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .rv.ok{border-color:var(--ok)}
 .rv img{width:100%;height:100%;object-fit:cover;display:block}
 .rv span{position:absolute;left:2px;top:2px;background:#fff;color:#14213D;font:800 .58rem/1 Nunito;padding:1px 4px;border-radius:5px}
-.rt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.9rem;margin-top:.7rem}
+.rt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:.9rem;margin-top:.7rem}
 .rt-box{border:3px solid var(--ink);border-radius:16px;padding:.9rem;background:var(--bg);display:grid;gap:.5rem}
 .rt-box input{font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:10px;padding:.4em .7em;background:var(--card);color:var(--ink);width:100%}
 .badge-live{display:inline-flex;align-items:center;gap:.35rem;background:var(--grn);color:#14213D;border:2px solid var(--ink);border-radius:99px;padding:.05rem .6rem;font:800 .78rem Nunito}
 .badge-wait{display:inline-flex;align-items:center;gap:.35rem;background:var(--yel);color:#14213D;border:2px solid var(--ink);border-radius:99px;padding:.05rem .6rem;font:800 .78rem Nunito}
+.scroll{max-width:100%;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){
+  header{padding:.6rem .8rem;gap:.5rem;flex-wrap:wrap}
+  .logo{font-size:1.25rem}
+  .logo span{display:none}
+  main{padding:.8rem}
+  .panel{padding:.9rem}
+  .bar h2{font-size:1.15rem}
+  .btn{min-height:42px;padding:.45em .9em;font-size:.92rem}
+  .btn.mini{min-height:36px}
+  .rg{gap:4px}
+}
 /* ---- panel foto TBS asli ---- */
 .photo-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:.6rem 0 0}
 @media(max-width:760px){.photo-grid{grid-template-columns:repeat(5,1fr)}}

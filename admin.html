@@ -53,6 +53,14 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center}
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
 @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.panel{box-shadow:none;border:2px solid #000}}
+@media(max-width:640px){
+  header{flex-wrap:wrap;padding:.65rem .85rem;gap:.5rem}
+  .topbtns{width:100%;justify-content:flex-start}
+  main{padding:.8rem}
+  .panel{padding:.9rem}
+  .btn{min-height:42px;font-size:.9rem}
+  .btn.mini{min-height:36px}
+}
 </style>
 </head>
 <body>

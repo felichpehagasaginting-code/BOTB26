@@ -188,17 +188,29 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 </header>
 <main>
 
-<!-- ============ MENU ============ -->
+<!-- ============ MENU / PORTAL PESERTA ============ -->
 <section class="v" id="v-menu">
-  <div class="hero">
+  <div class="hero" style="padding:1rem 0 1.2rem">
     <div class="tiles">
       <b style="--c:var(--blue);--r:-5deg">B</b><b style="--c:var(--yel);--t:#14213D;--r:3deg">O</b>
       <b style="--c:var(--pink);--r:-2deg">T</b><b style="--c:var(--grn);--t:#14213D;--r:5deg">B</b>
     </div>
-    <h1>Adu cepat, adu ingat, adu cermat</h1>
-    <p>Tiga babak Battle of the Brain dalam satu tempat. Timer, giliran, validasi jawaban, dan skor dihitung otomatis — panitia tinggal mengawasi.</p>
+    <h1>Battle of the Brain</h1>
+    <p>Pilih nama tim kamu di bawah untuk masuk ke ruang lomba.</p>
   </div>
-  <div class="cards">
+  <div class="panel" id="playerPortal" style="max-width:560px;margin:0 auto">
+    <div class="bar">
+      <h3><svg class="ic"><use href="#i-palm"></use></svg> Sawit Recall — Masuk Tim</h3>
+      <div class="row" style="margin:0">
+        <input id="pRoomCode" maxlength="16" value="BOTB26" placeholder="Kode Room" style="width:120px;font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:10px;padding:.3em .6em;background:var(--bg);color:var(--ink)">
+        <button class="btn mini" id="pCheckRoom">Muat Tim</button>
+      </div>
+    </div>
+    <p class="hint" id="pPortalHint" style="margin:.4rem 0 .7rem">Memuat daftar tim resmi dari panitia…</p>
+    <div id="pTeamList" class="team-list" style="margin:0"></div>
+    <p style="text-align:center;margin:1rem 0 0"><a href="/admin" style="color:var(--mut);font-weight:700;font-size:.82rem">Dashboard Panitia (/admin)</a></p>
+  </div>
+  <div class="cards" id="menuCards" hidden style="margin-top:1.2rem">
     <button class="card" data-go="v-math" style="--c:var(--blue);--t:#fff">
       <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 2</em><h3>Mathematic Puzzle Memories</h3>
       <p>Giliran dengan jeda 3 detik, mulai lewat Enter. Benar terus = giliran tetap.</p>
@@ -1375,24 +1387,45 @@ function rtHandleTeamPhase(room){
   else{toast('Babak Sawit Recall telah diakhiri panitia');rtLeave();showSw('swSetup')}
  }}
 
- $('#rtJoinBtn').onclick=async()=>{
+async function rtJoinTeam(code,team){
  if(!sb){toast('Koneksi Supabase tidak tersedia','no');return}
- const code=($('#rtJoinCode').value.trim()||'BOTB26').toUpperCase();
- const team=$('#rtJoinTeam').value.trim();
- if(!team){toast('Isi nama tim terlebih dahulu','no');return}
+ code=(code||'BOTB26').toUpperCase();
+ if(!team){toast('Pilih atau isi nama tim terlebih dahulu','no');return}
  await rtSyncClock();
  const{data:room,error}=await sb.from('botb_rooms').select('*').eq('code',code).maybeSingle();
- if(error||!room){toast('Room '+code+' belum dibuat panitia','no');return}
- await sb.from('botb_submissions').upsert({room_code:code,team_name:team,filled_count:0,updated_at:new Date().toISOString()},{onConflict:'room_code,team_name'});
+ if(error||!room){toast('Room '+code+' belum dibuka panitia','no');return}
+ await sb.from('botb_submissions').upsert({room_code:code,team_name:team,is_joined:true,updated_at:new Date().toISOString()},{onConflict:'room_code,team_name'});
  rtLeave();rt.active=true;rt.role='team';rt.code=code;rt.team=team;
  $('#tlCode').textContent=code;$('#tlTeam').textContent=team;
- showSw('swTeamLobby');rtPreloadTbs();
+ show('v-recall');showSw('swTeamLobby');rtPreloadTbs();
  rt.chan=sb.channel('botb_team_'+code+'_'+team)
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>rtHandleTeamPhase(p.new))
   .subscribe();
- rtHandleTeamPhase(room)};
+ rtHandleTeamPhase(room)}
 
- $('#tlLeave').onclick=()=>{rtLeave();showSw('swSetup')};
+ $('#rtJoinBtn').onclick=()=>rtJoinTeam($('#rtJoinCode').value.trim(),$('#rtJoinTeam').value.trim());
+ $('#tlLeave').onclick=()=>{rtLeave();show('v-menu')};
+
+async function loadPortalTeams(code){
+ if(!sb){$('#pPortalHint').textContent='Offline — hubungi panitia.';return}
+ code=(code||'BOTB26').trim().toUpperCase();
+ $('#pRoomCode').value=code;
+ $('#pPortalHint').textContent='Memuat daftar tim resmi…';
+ const{data:room}=await sb.from('botb_rooms').select('code,phase').eq('code',code).maybeSingle();
+ if(!room){$('#pPortalHint').textContent=`Room "${code}" belum dibuka oleh Admin.`;$('#pTeamList').innerHTML='';return}
+ const{data:teams}=await sb.from('botb_submissions').select('team_name,team_color,is_joined').eq('room_code',code).eq('is_active',true).order('team_name');
+ if(!teams||!teams.length){$('#pPortalHint').textContent='Admin belum mendaftarkan nama tim di room ini.';$('#pTeamList').innerHTML='';return}
+ $('#pPortalHint').textContent='Klik nama tim kamu untuk masuk ke ruang tunggu:';
+ $('#pTeamList').innerHTML=teams.map(t=>`
+  <button class="btn" style="justify-content:flex-start;background:var(--card);color:var(--ink)" data-pteam="${encodeURIComponent(t.team_name)}">
+   <span class="dot" style="display:inline-block;width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--ink);background:${t.team_color||'#3A5BFF'}"></span>
+   <span style="flex:1;text-align:left">${t.team_name}</span>
+   <span style="font-size:.8rem;color:var(--mut)">${t.is_joined?'Terhubung':'Masuk →'}</span>
+  </button>`).join('');
+ $('#pTeamList').querySelectorAll('[data-pteam]').forEach(b=>b.onclick=()=>rtJoinTeam(code,decodeURIComponent(b.dataset.pteam)))}
+
+ $('#pCheckRoom').onclick=()=>loadPortalTeams($('#pRoomCode').value);
+ $('#pRoomCode').onkeydown=e=>{if(e.key==='Enter')loadPortalTeams($('#pRoomCode').value)};
 
 let rtSyncT=null;
 function rtSyncProgress(cnt){
@@ -1406,9 +1439,14 @@ async function rtSubmitFinal(score){
  await sb.rpc('submit_botb_recall',{p_room_code:rt.code,p_team_name:rt.team,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:score});
  toast('Jawaban berhasil dikirim ke server panitia!','ok')}
 
-(function checkRoomParam(){
- const q=new URLSearchParams(location.search).get('room');
- if(q){$('#rtJoinCode').value=q.toUpperCase();show('v-recall');showSw('swSetup');$('#rtJoinTeam').focus()}
+(function initRoute(){
+ const p=new URLSearchParams(location.search);
+ const room=p.get('room'),team=p.get('team'),view=p.get('view');
+ if(view==='math'){show('v-math');$('#mathSetup').hidden=false;return}
+ if(view==='track'){show('v-track');$('#ntSetup').hidden=false;return}
+ if(view==='all'){$('#menuCards').hidden=false;$('#playerPortal').hidden=true;return}
+ if(room&&team){rtJoinTeam(room,team);return}
+ loadPortalTeams(room||'BOTB26');
 })();
 
 /* render awal manajer foto */

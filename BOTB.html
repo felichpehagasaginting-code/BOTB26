@@ -473,7 +473,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 ============================================================ */
 const CFG={mpmTurn:25, mpmJeda:3, mpmSession:45*60, swMem:25*60, swRecall:15*60, ntPerQ:3*60};
 const TEAM_COLORS=['#FF5D8F','#3A5BFF','#22C58B','#FF7A3D','#8F5DFF','#00B8D9'];
-const VOICE_FILE=null; /* isi 'jawaban-benar.mp3' kalau punya rekaman */
+const VOICE_FILE='audio/jawaban-benar.mp3';
+const voiceAudio=(()=>{try{const a=new Audio(VOICE_FILE);a.preload='auto';return a}catch(e){return null}})();
 
 /* ---------- util ---------- */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -501,7 +502,7 @@ if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvo
 
 function playVoice(text='Jawaban benar'){
  if(FX.muted)return;
- if(VOICE_FILE){try{const a=new Audio(VOICE_FILE);a.play();return}catch(e){}}
+ if(voiceAudio){try{voiceAudio.currentTime=0;voiceAudio.play().catch(()=>{});return}catch(e){}}
  try{
   const vs=speechSynthesis.getVoices();
   const idv=vs.filter(v=>/^id/i.test(v.lang));

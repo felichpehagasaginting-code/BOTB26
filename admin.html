@@ -6,6 +6,7 @@
 <title>BOTB Admin Dashboard</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root{--bg:#EEF3FF;--ink:#14213D;--card:#fff;--blue:#3A5BFF;--yel:#FFC933;--org:#FF7A3D;--grn:#22C58B;--pink:#FF5D8F;--mut:#55627F;--ok:#0E9A67;--no:#E0345F;box-sizing:border-box}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F1530;--ink:#E8ECFF;--card:#1B2350;--mut:#A9B4DA}}
@@ -52,6 +53,14 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 .login-box input{width:100%}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center}
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(20,33,61,.6);display:grid;place-items:center;z-index:100;padding:1rem}
+.mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:380px;width:100%;padding:1.2rem;text-align:center}
+.qr-wrap{background:#fff;padding:.8rem;border-radius:14px;border:3px solid var(--ink);display:inline-block;margin:.7rem auto}
+.qr-wrap svg{display:block;width:220px;height:220px}
+body.proj-mode .no-proj{display:none!important}
+body.proj-mode .grid2{grid-template-columns:1fr}
+body.proj-mode #liveList .titem{font-size:1.15rem;padding:.75rem 1rem}
+body.proj-mode #dClock{font-size:1.4rem}
 @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.panel{box-shadow:none;border:2px solid #000}}
 @media(max-width:640px){
   header{flex-wrap:wrap;padding:.65rem .85rem;gap:.5rem}
@@ -110,9 +119,10 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
         <span class="pill live" id="dPhase">LOBBY</span>
         <span class="pill" id="dClock">--:--</span>
         <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke semua tim">+1 mnt</button>
+        <button class="btn mini b3 no-print" id="btnProjector" title="Mode Proyektor Klasemen">Layar Proyektor</button>
       </div>
-      <p class="hint">Perubahan fase di sini otomatis memindahkan seluruh layar tim peserta secara real-time.</p>
-      <div class="row no-print">
+      <p class="hint no-proj">Perubahan fase di sini otomatis memindahkan seluruh layar tim peserta secara real-time.</p>
+      <div class="row no-print no-proj">
         <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> 1. Mulai Fase Hafal (25 mnt)</button>
         <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> 2. Lanjut Recall (15 mnt)</button>
         <button class="btn b3" id="btnEnd">3. Akhiri Babak</button>
@@ -121,7 +131,7 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
     </div>
 
     <div class="grid2" style="margin-top:1rem">
-      <div class="panel no-print">
+      <div class="panel no-print no-proj">
         <div class="bar">
           <h3>Daftar Tim Resmi</h3>
           <button class="btn mini" id="btnCopyLobby"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Link Gabung Umum</button>
@@ -160,6 +170,17 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 </main>
 
 <div id="toast" class="toast" hidden></div>
+<div id="qrModal" class="modal" hidden>
+  <div class="mbox">
+    <h3 id="qrTitle">QR Join Tim</h3>
+    <p class="hint" id="qrSub" style="margin-bottom:.2rem"></p>
+    <div class="qr-wrap" id="qrBox"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn mini" id="qrCopy">Salin Link</button>
+      <button class="btn b2 mini" id="qrClose">Tutup</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const SB_URL='https://ceeguksohitnqksfksdw.supabase.co';
@@ -211,11 +232,16 @@ async function loadTeams(){
    <span class="nm">${r.team_name}</span>
    <span class="tag ${r.is_joined?'ok':'wait'}">${r.is_joined?'Siap di Lobby':'Belum Masuk'}</span>
    <button class="btn mini" data-copy="${encodeURIComponent(r.team_name)}">Salin Link</button>
+   <button class="btn mini b3" data-qr="${encodeURIComponent(r.team_name)}">QR</button>
    <button class="btn mini danger" data-del="${encodeURIComponent(r.team_name)}" aria-label="Hapus ${r.team_name}">✕</button>
   </div>`).join('');
  reg.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
   const tn=decodeURIComponent(b.dataset.copy);
   copyTxt(`${location.origin}/?room=${encodeURIComponent(state.code)}&team=${encodeURIComponent(tn)}`,`Link ${tn} disalin`)});
+ reg.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{
+  const tn=decodeURIComponent(b.dataset.qr);
+  const url=`${location.origin}/?room=${encodeURIComponent(state.code)}&team=${encodeURIComponent(tn)}`;
+  showQR(tn,url)});
  reg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   const tn=decodeURIComponent(b.dataset.del);
   const{error}=await sb.rpc('admin_remove_team',{p_code:state.code,p_pin:state.pin,p_team_name:tn});
@@ -225,10 +251,25 @@ async function loadTeams(){
   <div class="titem">
    <span class="sc" style="width:1.6rem">${i+1}.</span>
    <span class="dot" style="background:${r.team_color||'#3A5BFF'}"></span>
-   <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`isi ${r.filled_count}/50`})</small></span>
+   <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`})</small></span>
    <span class="sc">${r.score}/50</span>
    <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
   </div>`).join('')}
+
+function showQR(team,url){
+ $('#qrTitle').textContent=team;
+ $('#qrSub').textContent=`Scan untuk langsung masuk Room ${state.code}`;
+ if(window.qrcode){
+  const q=window.qrcode(0,'M');q.addData(url);q.make();
+  $('#qrBox').innerHTML=q.createSvgTag({scalable:true,margin:2});
+ }else{$('#qrBox').textContent=url}
+ $('#qrCopy').onclick=()=>copyTxt(url,`Link ${team} disalin`);
+ $('#qrModal').hidden=false}
+ $('#qrClose').onclick=()=>$('#qrModal').hidden=true;
+ $('#qrModal').onclick=e=>{if(e.target.id==='qrModal')$('#qrModal').hidden=true};
+ $('#btnProjector').onclick=()=>{
+  const on=document.body.classList.toggle('proj-mode');
+  $('#btnProjector').textContent=on?'Mode Admin':'Layar Proyektor'};
 
 async function loadAllRounds(){
  const{data:rr}=await sb.from('botb_round_results').select('*').eq('room_code',state.code).order('created_at',{ascending:false});

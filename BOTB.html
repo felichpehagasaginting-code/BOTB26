@@ -613,7 +613,7 @@ const FX={ctx:null,muted:false,
  timeup(){[440,349,262].forEach((f,i)=>{this.tone(f,.18,'triangle',.14,i*.15);this.tone(f*2,.12,'sine',.05,i*.15)})},
  win(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.18,'triangle',.16,i*.11))},
  bell(){this.tone(1318,.55,'triangle',.22);this.tone(1760,.45,'sine',.14,.03);this.tone(2637,.35,'sine',.07,.05)},
- test(){this.bell();playVoice('Jawaban benar');toast('Tes suara aktif!','ok')}};
+ test(){this.bell();this.correct();toast('Tes suara aktif!','ok')}};
 if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 
 function playVoice(text='Jawaban benar'){
@@ -1211,7 +1211,8 @@ async function swSubmitRound(auto=false){
   const nextR=Math.min(5,sw.round+2);
   sb?.rpc('sync_botb_round_progress',{p_room_code:rt.code,p_team_name:rt.team,p_round:nextR,p_round_scores:sw.roundScores,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:cum}).then(()=>{});
  }
- announceCorrect(`RONDE ${sw.round+1} SELESAI`);
+ FX.bell();
+ showBigNote(`RONDE ${sw.round+1} SELESAI`);
  if(sw.round===4){setTimeout(()=>finalizeSw(),1200);return}
  setTimeout(()=>swShowLb(),1200);
 }

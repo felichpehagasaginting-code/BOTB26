@@ -1078,7 +1078,8 @@ function renderRecall(){
 }
 
 function swStartRecall(restore=false){sw.phase='recall';clearInterval(sw.timerIv);sw.timerIv=null;
- $('#swRecallTeam').innerHTML=$('#swMemTeam').innerHTML||`<span class="dot" style="display:inline-block;width:.95rem;height:.95rem;border-radius:50%;border:3px solid var(--ink);background:#3A5BFF"></span> ${rt.team}`;
+ const memHtml=$('#swMemTeam').textContent.trim();
+ $('#swRecallTeam').innerHTML=(memHtml&&memHtml!=='—')?$('#swMemTeam').innerHTML:`<span class="dot" style="display:inline-block;width:.95rem;height:.95rem;border-radius:50%;border:3px solid var(--ink);background:#3A5BFF"></span> ${sw.teams[sw.idx]||rt.team}`;
  if(!restore){
   sw.pool=shuffle([...Array(50).keys()]);
   sw.slots=Array(50).fill(null);sw.round=0;sw.roundScores=[0,0,0,0,0];

@@ -40,7 +40,22 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
 @media(max-width:820px){.grid2{grid-template-columns:1fr}}
 .tlist{display:grid;gap:.5rem;margin-top:.8rem}
+.tlist.grid3{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .titem{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;border:3px solid var(--ink);border-radius:14px;padding:.55rem .75rem;background:var(--bg)}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.7rem 0}
+@media(max-width:680px){.kpi-strip{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:3px solid var(--ink);border-radius:14px;padding:.55rem .75rem;background:var(--bg)}
+.kpi small{display:block;font:800 .7rem Nunito;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{font:800 1.35rem 'Baloo 2',sans-serif}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.2rem}
+.tab-btn{opacity:.7}
+.tab-btn.active{opacity:1;background:var(--blue);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.6rem 0}
+.fbar input{padding:.35em .7em;font-size:.9rem;flex:1;min-width:150px}
+.conn{display:inline-flex;align-items:center;gap:.35rem;border:2px solid var(--ink);border-radius:99px;padding:.1rem .6rem;font:800 .78rem Nunito;background:var(--card)}
+.conn i{width:.55rem;height:.55rem;border-radius:50%;background:var(--grn);display:inline-block}
+.conn.warn i{background:var(--yel)}.conn.err i{background:var(--no)}
+textarea{width:100%;font:700 .92rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:12px;padding:.6em .8em;background:var(--bg);color:var(--ink);resize:vertical}
 .dot{width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--ink);flex:none}
 .titem .nm{font-weight:800;flex:1;min-width:120px}
 .tag{border:2px solid var(--ink);border-radius:99px;padding:.05rem .55rem;font:800 .75rem Nunito;background:var(--card)}
@@ -100,6 +115,8 @@ body.proj-mode #dClock{font-size:1.4rem}
 <header>
   <a class="logo" href="/admin">BOTB <span>ADMIN PANEL</span></a>
   <nav class="topbtns">
+    <span class="conn" id="connPill" title="Status koneksi server"><i></i><span>Siap</span></span>
+    <button class="btn mini" id="btnHelp" title="Panduan Panitia">? Panduan</button>
     <a class="btn mini" href="/?view=math" target="_blank">Proyektor Babak 2</a>
     <a class="btn mini" href="/?view=track" target="_blank">Proyektor Babak 5</a>
     <button class="btn mini" id="btnTheme" aria-label="Ganti tema">
@@ -124,58 +141,106 @@ body.proj-mode #dClock{font-size:1.4rem}
   </section>
 
   <section id="dashView" hidden>
-    <div class="panel">
-      <div class="bar">
-        <h2><svg class="ic" aria-hidden="true"><use href="#i-palm"></use></svg> Kontrol Sawit Recall — <span id="dCode">BOTB26</span></h2>
-        <span class="pill live" id="dPhase">LOBBY</span>
-        <span class="pill" id="dClock">--:--</span>
-        <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke semua tim">+1 mnt</button>
-        <button class="btn mini b3 no-print" id="btnProjector" title="Mode Proyektor Klasemen">Layar Proyektor</button>
-      </div>
-      <p class="hint no-proj">Perubahan fase di sini otomatis memindahkan seluruh layar tim peserta secara real-time.</p>
-      <div class="row no-print no-proj">
-        <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> 1. Mulai Fase Hafal (25 mnt)</button>
-        <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> 2. Lanjut Recall (15 mnt)</button>
-        <button class="btn b3" id="btnEnd">3. Akhiri Babak</button>
-        <button class="btn danger" id="btnReset">Reset Room ke Lobby</button>
-      </div>
+    <div class="tabs no-print no-proj">
+      <button class="btn mini tab-btn active" data-tab="tabRoom">Room Aktif (<span id="tRoomCode">BOTB26</span>)</button>
+      <button class="btn mini tab-btn" data-tab="tabMulti">Semua Room (Multi-Room)</button>
+      <button class="btn mini tab-btn" data-tab="tabAll">Rekap Lintas Babak</button>
     </div>
 
-    <div class="grid2" style="margin-top:1rem">
-      <div class="panel no-print no-proj">
-        <div class="bar">
-          <h3>Daftar Tim Resmi</h3>
-          <button class="btn mini" id="btnCopyLobby"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Link Gabung Umum</button>
-        </div>
-        <p class="hint">Daftarkan tim lalu salin link masing-masing tim untuk dibuka di laptop peserta.</p>
-        <div class="row">
-          <input id="inTeam" maxlength="24" placeholder="Nama Tim baru (mis. Tim Sawit 1)" style="flex:1">
-          <button class="btn b2" id="btnAddTeam"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg> Tambah</button>
-        </div>
-        <div id="regList" class="tlist"></div>
-      </div>
-
+    <div id="tabRoom">
       <div class="panel">
         <div class="bar">
-          <h3>Monitoring &amp; Klasemen Live</h3>
-          <div class="row no-print" style="margin:0">
-            <button class="btn mini" id="btnCopyRes"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Salin</button>
-            <button class="btn mini" id="btnCsv"><svg class="ic" aria-hidden="true"><use href="#i-dl"></use></svg> CSV</button>
-            <button class="btn mini" id="btnPrint"><svg class="ic" aria-hidden="true"><use href="#i-print"></use></svg> Cetak</button>
-          </div>
+          <h2><svg class="ic" aria-hidden="true"><use href="#i-palm"></use></svg> Kontrol Sawit Recall — <span id="dCode">BOTB26</span></h2>
+          <span class="pill live" id="dPhase">LOBBY</span>
+          <span class="pill" id="dClock">--:--</span>
+          <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke semua tim">+1 mnt</button>
+          <button class="btn mini b3 no-print" id="btnProjector" title="Mode Proyektor Klasemen">Layar Proyektor</button>
         </div>
-        <p class="hint">Tie-break otomatis memakai waktu submit server Postgres tercepat.</p>
-        <div id="liveList" class="tlist"></div>
+        <p class="hint no-proj">Langkah panitia: 1) Daftarkan tim → 2) Mulai Fase Hafal → 3) Lanjut Recall → 4) Akhiri Babak.</p>
+        <div class="row no-print no-proj">
+          <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> 1. Mulai Fase Hafal (25 mnt)</button>
+          <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> 2. Lanjut Recall (15 mnt)</button>
+          <button class="btn b3" id="btnEnd">3. Akhiri Babak</button>
+          <button class="btn danger" id="btnReset">Reset Room ke Lobby</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip no-proj" id="kpiBar">
+        <div class="kpi"><small>Total Tim</small><b id="kTotal">0</b></div>
+        <div class="kpi"><small>Siap / Online</small><b id="kJoined">0</b></div>
+        <div class="kpi"><small>Selesai Submit</small><b id="kSub">0</b></div>
+        <div class="kpi"><small>Rata-rata Skor</small><b id="kAvg">0</b></div>
+      </div>
+
+      <div class="grid2" style="margin-top:1rem">
+        <div class="panel no-print no-proj">
+          <div class="bar">
+            <h3>Daftar Tim Resmi</h3>
+            <div class="row" style="margin:0">
+              <button class="btn mini b3" id="btnBulkOpen">+ Banyak Tim</button>
+              <button class="btn mini" id="btnCopyLobby"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Link Umum</button>
+            </div>
+          </div>
+          <p class="hint">Daftarkan 1 atau banyak tim sekaligus, lalu bagikan Link/QR ke device peserta.</p>
+          <div class="row">
+            <input id="inTeam" maxlength="24" placeholder="Nama Tim baru (mis. Tim Sawit 1)" style="flex:1">
+            <button class="btn b2" id="btnAddTeam"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg> Tambah</button>
+          </div>
+          <div id="regList" class="tlist"></div>
+        </div>
+
+        <div class="panel">
+          <div class="bar">
+            <h3>Monitoring &amp; Klasemen Live</h3>
+            <div class="row no-print" style="margin:0">
+              <button class="btn mini" id="btnGridView" title="Ubah tampilan List / Grid 3-Kolom">Grid 3-Kolom</button>
+              <button class="btn mini" id="btnCopyRes"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Salin</button>
+              <button class="btn mini" id="btnCsv"><svg class="ic" aria-hidden="true"><use href="#i-dl"></use></svg> CSV</button>
+              <button class="btn mini" id="btnPrint"><svg class="ic" aria-hidden="true"><use href="#i-print"></use></svg> Cetak</button>
+            </div>
+          </div>
+          <div class="fbar no-print no-proj">
+            <input id="liveSearch" placeholder="Cari nama tim…">
+            <select id="liveFilter" style="font:800 .88rem Nunito;border:3px solid var(--ink);border-radius:10px;padding:.35em .6em;background:var(--bg);color:var(--ink)">
+              <option value="all">Semua Status</option>
+              <option value="wait">Belum Masuk</option>
+              <option value="play">Sedang Main</option>
+              <option value="done">Submitted</option>
+            </select>
+          </div>
+          <div id="liveList" class="tlist"></div>
+        </div>
       </div>
     </div>
 
-    <div class="panel" style="margin-top:1rem">
-      <div class="bar">
-        <h3>Rekap Lintas Babak (MPM, Sawit Recall, Number Track)</h3>
-        <button class="btn mini no-print" id="btnRefreshAll">Muat Ulang</button>
+    <div id="tabMulti" hidden>
+      <div class="panel">
+        <div class="bar">
+          <h3>Monitoring Banyak Room (PIN Sama)</h3>
+          <div class="row" style="margin:0">
+            <button class="btn mini b3" id="btnGen15Rooms">+ Buat 15 Room (ROOM-01..15)</button>
+            <button class="btn mini" id="btnRefreshRooms">Muat Ulang</button>
+          </div>
+        </div>
+        <p class="hint">Pantau seluruh room paralel sekaligus atau jalankan kontrol fase massal untuk semua room.</p>
+        <div class="row">
+          <button class="btn mini b2" id="btnAllMem">Mulai Hafal Semua Room</button>
+          <button class="btn mini" id="btnAllRec">Lanjut Recall Semua Room</button>
+          <button class="btn mini b3" id="btnAllEnd">Akhiri Semua Room</button>
+        </div>
+        <div id="multiRoomList" class="tlist grid3" style="margin-top:.9rem"></div>
       </div>
-      <p class="hint">Skor akhir dari Babak 2 (MPM), Babak 4 (Sawit Recall), dan Babak 5 (Number Track) terakumulasi otomatis di sini.</p>
-      <div id="allRoundsList" class="tlist"></div>
+    </div>
+
+    <div id="tabAll" hidden>
+      <div class="panel">
+        <div class="bar">
+          <h3>Rekap Lintas Babak (MPM, Sawit Recall, Number Track)</h3>
+          <button class="btn mini no-print" id="btnRefreshAll">Muat Ulang</button>
+        </div>
+        <p class="hint">Skor akhir dari Babak 2 (MPM), Babak 4 (Sawit Recall), dan Babak 5 (Number Track) terakumulasi otomatis di sini.</p>
+        <div id="allRoundsList" class="tlist"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -201,6 +266,44 @@ body.proj-mode #dClock{font-size:1.4rem}
     <div id="dtBody"></div>
   </div>
 </div>
+<div id="confirmModal" class="modal" hidden>
+  <div class="mbox" style="text-align:left">
+    <h3 id="cmTitle">Konfirmasi</h3>
+    <p id="cmMsg" class="hint" style="margin:.6rem 0"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn mini" id="cmNo">Batal</button>
+      <button class="btn danger mini" id="cmYes">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+<div id="bulkModal" class="modal" hidden>
+  <div class="mbox" style="text-align:left;max-width:460px">
+    <h3>Tambah Banyak Tim Sekaligus</h3>
+    <p class="hint">Tulis 1 nama tim per baris, atau klik tombol cepat untuk 15 tim.</p>
+    <textarea id="bulkText" rows="6" placeholder="Tim 1&#10;Tim 2&#10;Tim 3"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn mini" id="bulkPreset15">Isi Tim 1–15</button>
+      <div class="row" style="margin:0">
+        <button class="btn mini" id="bulkClose">Batal</button>
+        <button class="btn b2 mini" id="bulkSave">Simpan Semua</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="helpModal" class="modal" hidden>
+  <div class="mbox wide">
+    <div class="bar" style="margin-bottom:.5rem">
+      <h3>Panduan Cepat Panitia (SOP)</h3>
+      <button class="btn mini" id="hlpClose" aria-label="Tutup">✕</button>
+    </div>
+    <ol style="font-weight:700;padding-left:1.2rem;display:grid;gap:.4rem">
+      <li><b>Siapkan Tim / Room:</b> Tambah tim satu per satu, pakai <b>+ Banyak Tim</b> (bisa langsung 15 tim), atau buka tab <b>Semua Room</b> untuk 15 room paralel.</li>
+      <li><b>Bagikan ke Device Peserta:</b> Klik <b>Salin Link</b> atau tampilkan <b>QR</b> untuk langsung membawa peserta masuk Lobby tanpa setting apa pun.</li>
+      <li><b>Kontrol Babak:</b> Pantau status <b>Siap di Lobby</b>, lalu tekan <b>1. Mulai Fase Hafal</b> → <b>2. Lanjut Recall</b> → <b>3. Akhiri Babak</b>. Gunakan <b>+1 mnt</b> bila perlu waktu tambahan.</li>
+      <li><b>Cek Hasil &amp; Proyektor:</b> Klik <b>Lihat Hasil</b> untuk melihat rincian 50 slot jawaban tim, atau klik <b>Layar Proyektor</b> untuk tampilan papan klasemen panggung.</li>
+    </ol>
+  </div>
+</div>
 
 <script>
 const SB_URL='https://ceeguksohitnqksfksdw.supabase.co';
@@ -218,7 +321,18 @@ function syncTheme(){const d=isDark();$('#icMoon').hidden=!d;$('#icSun').hidden=
 syncTheme();
 $('#btnTheme').onclick=()=>{document.documentElement.dataset.theme=isDark()?'light':'dark';syncTheme()};
 
-const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,rows:[]};
+const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,pollIv:null,rows:[],grid:false,rooms:[]};
+let modalCancel=null,refT=null;
+
+function setConn(kind,txt){const p=$('#connPill');p.className='conn'+(kind==='ok'?'':' '+kind);p.querySelector('span').textContent=txt}
+function friendlyErr(e){const m=String(e?.message||e||'');if(/PIN/i.test(m))return m;if(/fetch|network/i.test(m))return'Koneksi terputus — mencoba menyambung ulang…';return'Terjadi kendala: '+m}
+function timeAgo(iso){if(!iso)return'—';const s=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/1000));return s<60?`${s}d lalu`:`${Math.floor(s/60)}m lalu`}
+
+function confirmModal(title,msg,yes='Ya, Lanjutkan'){return new Promise(res=>{
+ $('#cmTitle').textContent=title;$('#cmMsg').textContent=msg;$('#cmYes').textContent=yes;
+ const m=$('#confirmModal');m.hidden=false;
+ const done=v=>{m.hidden=true;$('#cmYes').onclick=null;$('#cmNo').onclick=null;modalCancel=null;res(v)};
+ modalCancel=()=>done(false);$('#cmYes').onclick=()=>done(true);$('#cmNo').onclick=()=>done(false);$('#cmYes').focus()})}
 
 async function syncClock(){
  try{const t0=Date.now(),{data}=await sb.rpc('get_botb_server_time');
@@ -236,15 +350,44 @@ function updateHeader(room){
 function copyTxt(txt,msg='Disalin ke clipboard'){
  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(msg,'ok')).catch(()=>toast(txt))}
 
+function renderLiveRows(){
+ const q=($('#liveSearch').value||'').trim().toLowerCase(),f=$('#liveFilter').value;
+ const filtered=state.rows.filter(r=>{
+  if(q&&!r.team_name.toLowerCase().includes(q))return false;
+  if(f==='wait'&&r.is_joined)return false;
+  if(f==='play'&&(!r.is_joined||r.is_submitted))return false;
+  if(f==='done'&&!r.is_submitted)return false;
+  return true;
+ });
+ const live=$('#liveList');
+ live.className='tlist'+(state.grid?' grid3':'');
+ if(!filtered.length){live.innerHTML='<p class="hint">Tidak ada tim yang cocok dengan filter.</p>';return}
+ live.innerHTML=filtered.map((r,i)=>`
+  <div class="titem">
+   <span class="sc" style="width:1.6rem">${i+1}.</span>
+   <span class="dot" style="background:${r.team_color||'#3A5BFF'}"></span>
+   <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`} · ${timeAgo(r.updated_at)})</small></span>
+   <span class="sc">${r.score}/50</span>
+   <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
+   <button class="btn mini no-proj" data-detail="${encodeURIComponent(r.team_name)}">Lihat Hasil</button>
+  </div>`).join('');
+ live.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showTeamDetail(decodeURIComponent(b.dataset.detail)))}
+
 async function loadTeams(){
- const{data}=await sb.from('botb_submissions').select('*').eq('room_code',state.code).eq('is_active',true)
+ const{data,error}=await sb.from('botb_submissions')
+  .select('team_name,team_color,is_joined,filled_count,current_round,score,is_submitted,submitted_at,round_scores,updated_at')
+  .eq('room_code',state.code).eq('is_active',true)
   .order('score',{ascending:false}).order('submitted_at',{ascending:true,nullsFirst:false}).order('team_name',{ascending:true});
+ if(error){setConn('warn','Gangguan');return}
  state.rows=data||[];
- const reg=$('#regList'),live=$('#liveList');
+ $('#kTotal').textContent=state.rows.length;
+ $('#kJoined').textContent=state.rows.filter(r=>r.is_joined).length;
+ $('#kSub').textContent=state.rows.filter(r=>r.is_submitted).length;
+ $('#kAvg').textContent=state.rows.length?Math.round(state.rows.reduce((s,r)=>s+(r.score||0),0)/state.rows.length):0;
+ const reg=$('#regList');
  if(!state.rows.length){
-  reg.innerHTML='<p class="hint">Belum ada tim terdaftar. Tambahkan nama tim di atas.</p>';
-  live.innerHTML='<p class="hint">Menunggu tim terdaftar…</p>';
-  return;
+  reg.innerHTML='<p class="hint">Belum ada tim terdaftar. Tambahkan nama tim atau pakai + Banyak Tim.</p>';
+  renderLiveRows();return;
  }
  reg.innerHTML=state.rows.map(r=>`
   <div class="titem">
@@ -260,27 +403,20 @@ async function loadTeams(){
   copyTxt(`${location.origin}/?room=${encodeURIComponent(state.code)}&team=${encodeURIComponent(tn)}`,`Link ${tn} disalin`)});
  reg.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{
   const tn=decodeURIComponent(b.dataset.qr);
-  const url=`${location.origin}/?room=${encodeURIComponent(state.code)}&team=${encodeURIComponent(tn)}`;
-  showQR(tn,url)});
+  showQR(tn,`${location.origin}/?room=${encodeURIComponent(state.code)}&team=${encodeURIComponent(tn)}`)});
  reg.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
   const tn=decodeURIComponent(b.dataset.del);
-  const{error}=await sb.rpc('admin_remove_team',{p_code:state.code,p_pin:state.pin,p_team_name:tn});
-  if(error)toast(error.message,'no');else{toast(tn+' dihapus');loadTeams()}});
+  if(!await confirmModal('Hapus Tim?',`Tim "${tn}" akan dihapus dan otomatis dikeluarkan dari ruang lomba jika sedang aktif.`,'Hapus Tim'))return;
+  const{error:err}=await sb.rpc('admin_remove_team',{p_code:state.code,p_pin:state.pin,p_team_name:tn});
+  if(err)toast(friendlyErr(err),'no');else{toast(tn+' dihapus');loadTeams()}});
+ renderLiveRows()}
 
 const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.png','tbs/04.jpeg','tbs/05.jpeg','tbs/06.jpeg','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.png','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
- live.innerHTML=state.rows.map((r,i)=>`
-  <div class="titem">
-   <span class="sc" style="width:1.6rem">${i+1}.</span>
-   <span class="dot" style="background:${r.team_color||'#3A5BFF'}"></span>
-   <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`})</small></span>
-   <span class="sc">${r.score}/50</span>
-   <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
-   <button class="btn mini no-proj" data-detail="${i}">Lihat Hasil</button>
-  </div>`).join('');
- live.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showTeamDetail(state.rows[+b.dataset.detail]))}
-
-function showTeamDetail(r){
- if(!r)return;
+async function showTeamDetail(teamName){
+ $('#dtTitle').textContent=`Memuat hasil ${teamName}…`;$('#dtBody').innerHTML='<p class="hint">Mengambil data 50 slot dari server…</p>';
+ $('#detailModal').hidden=false;
+ const{data:r,error}=await sb.from('botb_submissions').select('*').eq('room_code',state.code).eq('team_name',teamName).maybeSingle();
+ if(error||!r){$('#dtBody').innerHTML='<p class="hint">Gagal memuat detail tim.</p>';return}
  const slots=Array.isArray(r.slots)&&r.slots.length===50?r.slots:Array(50).fill(null);
  const rs=Array.isArray(r.round_scores)&&r.round_scores.length===5?r.round_scores:[0,0,0,0,0];
  const acc=Math.round((r.score||0)/50*100);
@@ -297,8 +433,7 @@ function showTeamDetail(r){
   $('#dtCmp').innerHTML=`<div class="cmp-grid">
    <div class="cmp-card"><b>Jawaban ${r.team_name} (#${i+1})</b>${got!==null?`<img src="${TBS_IMGS[got]||''}" alt=""><div>Gambar #${got+1}</div>`:'<p class="hint">Kosong</p>'}</div>
    <div class="cmp-card"><b>Kunci Seharusnya (#${i+1})</b><img src="${TBS_IMGS[i]||''}" alt=""><div>Gambar #${i+1}</div></div>
-  </div>`});
- $('#detailModal').hidden=false}
+  </div>`})}
  $('#dtClose').onclick=()=>$('#detailModal').hidden=true;
  $('#detailModal').onclick=e=>{if(e.target.id==='detailModal')$('#detailModal').hidden=true};
 
@@ -316,6 +451,33 @@ function showQR(team,url){
  $('#btnProjector').onclick=()=>{
   const on=document.body.classList.toggle('proj-mode');
   $('#btnProjector').textContent=on?'Mode Admin':'Layar Proyektor'};
+ $('#btnGridView').onclick=()=>{state.grid=!state.grid;$('#btnGridView').textContent=state.grid?'Tampilan List':'Grid 3-Kolom';renderLiveRows()};
+ $('#liveSearch').oninput=renderLiveRows;
+ $('#liveFilter').onchange=renderLiveRows;
+
+async function loadAllRooms(){
+ const[{data:rooms},{data:subs}]=await Promise.all([
+  sb.from('botb_rooms').select('*').eq('host_pin',state.pin).order('code'),
+  sb.from('botb_submissions').select('room_code,is_joined,is_submitted,score').eq('is_active',true)
+ ]);
+ state.rooms=rooms||[];
+ const box=$('#multiRoomList');
+ if(!state.rooms.length){box.innerHTML='<p class="hint">Belum ada room untuk PIN ini.</p>';return}
+ box.innerHTML=state.rooms.map(rm=>{
+  const rs=(subs||[]).filter(s=>s.room_code===rm.code);
+  const joined=rs.filter(s=>s.is_joined).length,done=rs.filter(s=>s.is_submitted).length;
+  return `<div class="titem" style="flex-direction:column;align-items:stretch">
+   <div class="bar"><b style="font-size:1.05rem">${rm.code}</b><span class="tag ok">${rm.phase.toUpperCase()}</span></div>
+   <div class="hint" style="margin:.2rem 0">Tim: <b>${rs.length}</b> · Siap: <b>${joined}</b> · Submit: <b>${done}</b></div>
+   <div class="row" style="margin-top:.2rem">
+    <button class="btn mini b2" data-openroom="${rm.code}">Kelola Room</button>
+    <button class="btn mini" data-copyroom="${rm.code}">Salin Link</button>
+   </div>
+  </div>`}).join('');
+ box.querySelectorAll('[data-openroom]').forEach(b=>b.onclick=()=>{
+  openRoom(b.dataset.openroom,state.pin);
+  document.querySelector('[data-tab="tabRoom"]').click()});
+ box.querySelectorAll('[data-copyroom]').forEach(b=>b.onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(b.dataset.copyroom)}`,`Link ${b.dataset.copyroom} disalin`))}
 
 async function loadAllRounds(){
  const{data:rr}=await sb.from('botb_round_results').select('*').eq('room_code',state.code).order('created_at',{ascending:false});
@@ -340,80 +502,142 @@ async function loadAllRounds(){
    <span class="sc">Total: ${t.total}</span>
   </div>`).join('')}
 
+function scheduleRefresh(){
+ clearTimeout(refT);
+ refT=setTimeout(async()=>{await loadTeams();if(!$('#tabAll').hidden)await loadAllRounds()},150)}
+
 async function openRoom(code,pin){
- await syncClock();
+ await syncClock();setConn('warn','Menghubungkan…');
  const{data:ex}=await sb.from('botb_rooms').select('*').eq('code',code).maybeSingle();
  let room=ex;
  if(!room){
   const{data,error}=await sb.from('botb_rooms').insert({code,host_pin:pin,phase:'lobby'}).select().single();
-  if(error){toast('Gagal membuat room: '+error.message,'no');return}
+  if(error){setConn('err','Error');toast(friendlyErr(error),'no');return}
   room=data;
- }else if(room.host_pin!==pin){toast('PIN panitia salah untuk room '+code,'no');return}
+ }else if(room.host_pin!==pin){setConn('err','PIN Salah');toast('PIN panitia salah untuk room '+code,'no');return}
  state.code=code;state.pin=pin;
  sessionStorage.setItem('botb_admin',JSON.stringify({code,pin}));
- $('#dCode').textContent=code;
+ $('#dCode').textContent=code;$('#tRoomCode').textContent=code;
  document.querySelectorAll('header a[href*="view="]').forEach(a=>{
   const u=new URL(a.href);u.searchParams.set('room',code);a.href=u.pathname+u.search});
  $('#loginView').hidden=true;$('#dashView').hidden=false;$('#btnLogout').hidden=false;
- updateHeader(room);await loadTeams();await loadAllRounds();
+ updateHeader(room);await loadTeams();await loadAllRounds();await loadAllRooms();
  if(state.chan)sb.removeChannel(state.chan);
+ clearInterval(state.pollIv);
  state.chan=sb.channel('admin_'+code)
-  .on('postgres_changes',{event:'*',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},async()=>{await loadTeams();await loadAllRounds()})
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'botb_round_results',filter:`room_code=eq.${code}`},()=>loadAllRounds())
+  .on('postgres_changes',{event:'*',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},scheduleRefresh)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'botb_round_results',filter:`room_code=eq.${code}`},()=>{if(!$('#tabAll').hidden)loadAllRounds()})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>updateHeader(p.new))
-  .subscribe();
+  .subscribe(st=>setConn(st==='SUBSCRIBED'?'ok':'warn',st==='SUBSCRIBED'?'Realtime':'Menyambung'));
+ state.pollIv=setInterval(()=>{if(!$('#dashView').hidden){loadTeams();if(!$('#tabMulti').hidden)loadAllRooms()}},5000);
  toast('Dashboard Admin aktif: '+code,'ok')}
-$('#btnRefreshAll').onclick=loadAllRounds;
 
-$('#btnLogin').onclick=()=>{
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');
+ ['tabRoom','tabMulti','tabAll'].forEach(id=>$('#'+id).hidden=id!==b.dataset.tab);
+ if(b.dataset.tab==='tabMulti')loadAllRooms();
+ if(b.dataset.tab==='tabAll')loadAllRounds()});
+
+ $('#btnRefreshAll').onclick=loadAllRounds;
+ $('#btnRefreshRooms').onclick=loadAllRooms;
+ $('#btnHelp').onclick=()=>$('#helpModal').hidden=false;
+ $('#hlpClose').onclick=()=>$('#helpModal').hidden=true;
+ $('#helpModal').onclick=e=>{if(e.target.id==='helpModal')$('#helpModal').hidden=true};
+
+ $('#btnBulkOpen').onclick=()=>$('#bulkModal').hidden=false;
+ $('#bulkClose').onclick=()=>$('#bulkModal').hidden=true;
+ $('#bulkModal').onclick=e=>{if(e.target.id==='bulkModal')$('#bulkModal').hidden=true};
+ $('#bulkPreset15').onclick=()=>{$('#bulkText').value=Array.from({length:15},(_,i)=>`Tim ${i+1}`).join('\n')};
+ $('#bulkSave').onclick=async()=>{
+ const names=[...new Set($('#bulkText').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+ if(!names.length){toast('Isi minimal 1 nama tim','no');return}
+ $('#bulkSave').disabled=true;$('#bulkSave').textContent='Menyimpan…';
+ for(let i=0;i<names.length;i++){
+  await sb.rpc('admin_register_team',{p_code:state.code,p_pin:state.pin,p_team_name:names[i],p_team_color:COLORS[(state.rows.length+i)%COLORS.length]});
+ }
+ $('#bulkSave').disabled=false;$('#bulkSave').textContent='Simpan Semua';
+ $('#bulkModal').hidden=true;$('#bulkText').value='';
+ await loadTeams();toast(`${names.length} tim berhasil didaftarkan`,'ok')};
+
+ $('#btnGen15Rooms').onclick=async()=>{
+ if(!await confirmModal('Buat 15 Room Paralel?',`Akan membuat ROOM-01 s.d. ROOM-15 dengan PIN yang sama dan 1 tim default di tiap room.`,'Buat 15 Room'))return;
+ $('#btnGen15Rooms').disabled=true;
+ for(let i=1;i<=15;i++){
+  const rc=`ROOM-${String(i).padStart(2,'0')}`;
+  await sb.from('botb_rooms').upsert({code:rc,host_pin:state.pin,phase:'lobby'},{onConflict:'code',ignoreDuplicates:true});
+  await sb.rpc('admin_register_team',{p_code:rc,p_pin:state.pin,p_team_name:`Tim ${i}`,p_team_color:COLORS[(i-1)%COLORS.length]});
+ }
+ $('#btnGen15Rooms').disabled=false;
+ await loadAllRooms();toast('15 Room siap digunakan!','ok')};
+
+async function massPhase(phase,sec,label){
+ if(!state.rooms.length){toast('Belum ada room','no');return}
+ if(!await confirmModal(`${label}?`,`Aksi ini akan mengubah fase seluruh ${state.rooms.length} room secara serentak.`,label))return;
+ for(const rm of state.rooms){
+  await sb.rpc('start_botb_phase',{p_code:rm.code,p_pin:state.pin,p_phase:phase,p_duration_sec:sec});
+ }
+ await loadAllRooms();toast(`${label} berhasil untuk ${state.rooms.length} room`,'ok')}
+ $('#btnAllMem').onclick=()=>massPhase('mem',25*60,'Mulai Hafal Semua Room');
+ $('#btnAllRec').onclick=()=>massPhase('recall',15*60,'Lanjut Recall Semua Room');
+ $('#btnAllEnd').onclick=()=>massPhase('done',0,'Akhiri Semua Room');
+
+ $('#btnLogin').onclick=()=>{
  const code=($('#inCode').value.trim()||'BOTB26').toUpperCase(),pin=$('#inPin').value.trim();
  if(!pin){toast('Isi PIN panitia','no');return}
  openRoom(code,pin)};
 
-$('#btnLogout').onclick=()=>{
+ $('#btnLogout').onclick=()=>{
  sessionStorage.removeItem('botb_admin');
  if(state.chan)sb.removeChannel(state.chan);
- clearInterval(state.iv);
+ clearInterval(state.iv);clearInterval(state.pollIv);setConn('ok','Siap');
  $('#dashView').hidden=true;$('#loginView').hidden=false;$('#btnLogout').hidden=true};
 
 async function addTeam(){
  const name=$('#inTeam').value.trim();
  if(!name){toast('Isi nama tim','no');return}
+ if(state.rows.some(r=>r.team_name.toLowerCase()===name.toLowerCase())){toast('Nama tim sudah ada di room ini','no');return}
  const color=COLORS[state.rows.length%COLORS.length];
  const{error}=await sb.rpc('admin_register_team',{p_code:state.code,p_pin:state.pin,p_team_name:name,p_team_color:color});
- if(error){toast(error.message,'no');return}
+ if(error){toast(friendlyErr(error),'no');return}
  $('#inTeam').value='';await loadTeams();toast(name+' ditambahkan','ok')}
 
-$('#btnAddTeam').onclick=addTeam;
-$('#inTeam').onkeydown=e=>{if(e.key==='Enter')addTeam()};
+ $('#btnAddTeam').onclick=addTeam;
+ $('#inTeam').onkeydown=e=>{if(e.key==='Enter')addTeam()};
 
 async function setPhase(phase,sec){
  const{data,error}=await sb.rpc('start_botb_phase',{p_code:state.code,p_pin:state.pin,p_phase:phase,p_duration_sec:sec});
- if(error){toast(error.message,'no');return}
+ if(error){toast(friendlyErr(error),'no');return}
  updateHeader(data);toast('Fase diubah ke '+phase.toUpperCase(),'ok')}
 
-$('#btnMem').onclick=()=>setPhase('mem',25*60);
-$('#btnRec').onclick=()=>setPhase('recall',15*60);
-$('#btnEnd').onclick=()=>setPhase('done',0);
-$('#btnAdd1m').onclick=async()=>{
+ $('#btnMem').onclick=()=>setPhase('mem',25*60);
+ $('#btnRec').onclick=()=>setPhase('recall',15*60);
+ $('#btnEnd').onclick=async()=>{if(await confirmModal('Akhiri Babak?','Semua tim yang masih mengerjakan akan otomatis disubmit dan babak dihentikan.','Akhiri Babak'))setPhase('done',0)};
+ $('#btnAdd1m').onclick=async()=>{
  const{data,error}=await sb.rpc('admin_extend_phase',{p_code:state.code,p_pin:state.pin,p_add_sec:60});
- if(error){toast(error.message,'no');return}
+ if(error){toast(friendlyErr(error),'no');return}
  updateHeader(data);toast('+1 menit ditambahkan ke semua device','ok')};
-$('#btnReset').onclick=async()=>{
+ $('#btnReset').onclick=async()=>{
+ if(!await confirmModal('Reset Room ke Lobby?','Skor dan seluruh jawaban tim di room ini akan dikosongkan dan peserta dikembalikan ke Lobby.','Reset Room'))return;
  const{data,error}=await sb.rpc('admin_reset_room',{p_code:state.code,p_pin:state.pin});
- if(error){toast(error.message,'no');return}
+ if(error){toast(friendlyErr(error),'no');return}
  updateHeader(data);await loadTeams();toast('Room direset ke Lobby','ok')};
 
-$('#btnCopyLobby').onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(state.code)}`,'Link gabung umum disalin');
-$('#btnCopyRes').onclick=()=>{
+ $('#btnCopyLobby').onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(state.code)}`,'Link gabung umum disalin');
+ $('#btnCopyRes').onclick=()=>{
  const txt=`SAWIT RECALL (${state.code})\n`+state.rows.map((r,i)=>`${i+1}. ${r.team_name} — ${r.score}/50 — ${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'-'}`).join('\n');
  copyTxt(txt,'Klasemen disalin')};
-$('#btnCsv').onclick=()=>{
+ $('#btnCsv').onclick=()=>{
  const rows=[['Peringkat','Tim','Skor','Status','Submit Server'],...state.rows.map((r,i)=>[i+1,r.team_name,r.score,r.is_submitted?'SUBMITTED':'Proses',r.submitted_at||''])];
  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
  a.download=`botb-${state.code}-sawit-recall.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$('#btnPrint').onclick=()=>window.print();
+ $('#btnPrint').onclick=()=>window.print();
+
+addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(!$('#confirmModal').hidden&&modalCancel){modalCancel();return}
+ ['#qrModal','#detailModal','#bulkModal','#helpModal'].forEach(id=>{if(!$(id).hidden)$(id).hidden=true})});
 
 (function autoAuth(){
  try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');if(s?.code&&s?.pin)openRoom(s.code,s.pin)}catch(e){}})();

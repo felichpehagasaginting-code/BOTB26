@@ -175,6 +175,9 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .hist-item .qtarg{background:var(--org);color:#14213D;border-radius:6px;padding:0 .4rem;font-weight:800}
 .resume-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;background:var(--yel);color:#14213D;border:3px solid var(--ink);border-radius:16px;padding:.65rem .9rem;margin-bottom:.9rem;box-shadow:0 4px 0 var(--ink)}
 .resume-bar .rinfo{flex:1;min-width:180px;font-weight:800}
+.conn{display:inline-flex;align-items:center;gap:.35rem;border:2px solid var(--ink);border-radius:99px;padding:.1rem .6rem;font:800 .78rem Nunito;background:var(--card);color:var(--ink)}
+.conn i{width:.55rem;height:.55rem;border-radius:50%;background:var(--grn);display:inline-block}
+.conn.warn i{background:var(--yel)}.conn.err i{background:var(--no)}
 .kbd{display:inline-block;border:2px solid var(--ink);border-radius:6px;padding:0 .35em;font:800 .75rem Nunito;background:var(--card);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -211,6 +214,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 <header>
   <a class="logo" href="#" id="logoHome">BOTB <span>Battle of the Brain</span></a>
   <nav class="topbtns">
+    <span class="conn" id="pConnPill" hidden><i></i><span>Realtime</span></span>
+    <button class="btn mini" id="btnPlayerHelp" title="Panduan Singkat">?</button>
     <a class="btn mini" href="/admin" title="Dashboard Admin">Admin</a>
     <button class="btn mini" id="btnTheme" title="Ganti tema">
       <svg class="ic" id="icMoon"><use href="#i-moon"></use></svg>
@@ -387,6 +392,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
       <span class="pill" id="swRecallClock">15:00</span>
       <span class="pill" id="swRound">Ronde 1/5</span>
       <span class="pill" id="swProg">Terisi 0/50</span>
+      <button class="btn mini" id="swClearRound" title="Kosongkan 10 slot di ronde ini">Kosongkan Ronde</button>
       <button class="btn b2" id="swSubmit"><svg class="ic"><use href="#i-check"></use></svg> Submit Ronde 1</button>
     </div>
     <p class="hint">Susun gambar ke slot nomornya — klik gambar lalu klik slot, <b>klik dua slot terisi untuk menukar</b>, atau langsung <b>drag &amp; drop</b>. Waktu habis = submit otomatis.</p>
@@ -592,14 +598,23 @@ function announceCorrect(big='JAWABAN BENAR',say='Jawaban benar'){
 let toastT;
 function toast(m,k=''){const t=$('#toast');t.textContent=m;t.className='toast '+k;t.hidden=false;
  clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+let modalCancel=null;
 function confirmBox(title,msg,yes='Ya, lanjut'){return new Promise(res=>{
  $('#mTitle').textContent=title;$('#mMsg').textContent=msg;$('#mYes').textContent=yes;
  const m=$('#modal');m.hidden=false;
- const done=v=>{m.hidden=true;$('#mYes').onclick=null;$('#mNo').onclick=null;res(v)};
- $('#mYes').onclick=()=>done(true);$('#mNo').onclick=()=>done(false)})}
+ const done=v=>{m.hidden=true;$('#mYes').onclick=null;$('#mNo').onclick=null;modalCancel=null;res(v)};
+ modalCancel=()=>done(false);
+ $('#mYes').onclick=()=>done(true);$('#mNo').onclick=()=>done(false);$('#mYes').focus()})}
 function infoBox(title,html){$('#imTitle').textContent=title;$('#imBody').innerHTML=html;$('#infoModal').hidden=false}
 $('#imClose').onclick=()=>$('#infoModal').hidden=true;
 $('#infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal')$('#infoModal').hidden=true});
+$('#btnPlayerHelp').onclick=()=>infoBox('Panduan Cepat BOTB',`
+ <ul class="rules" style="margin:0">
+  <li><b>Sawit Recall:</b> Klik gambar di kanan lalu klik slot nomor, atau <b>klik dua slot terisi</b> untuk menukar posisi, atau drag &amp; drop. Pakai <b>Kosongkan Ronde</b> untuk mengulang ronde aktif.</li>
+  <li><b>Babak 2 (MPM):</b> Tekan <span class="kbd">Enter</span> saat giliran siap, <span class="kbd">Spasi</span> untuk Jeda/Lanjut.</li>
+  <li><b>Babak 5 (Number Track):</b> <span class="kbd">Spasi</span> buka target/jeda, <span class="kbd">1</span>–<span class="kbd">4</span> pilih tim bel, <span class="kbd">Enter</span> periksa jawaban.</li>
+  <li>Tekan <span class="kbd">Esc</span> kapan saja untuk menutup popup atau membatalkan pilihan kotak.</li>
+ </ul>`);
 const PROJ_KEY='botb_proj_state_v1';
 function saveProjState(mode,data){try{const db=JSON.parse(localStorage.getItem(PROJ_KEY)||'{}');db[mode]={...data,savedAt:Date.now()};localStorage.setItem(PROJ_KEY,JSON.stringify(db))}catch(e){}}
 function getProjState(mode){try{return JSON.parse(localStorage.getItem(PROJ_KEY)||'{}')[mode]||null}catch(e){return null}}
@@ -1496,11 +1511,14 @@ async function rtSyncClock(){
   if(data){rt.clockOffset=new Date(data).getTime()-((t0+Date.now())/2)}
  }catch(e){}}
 
+function pSetConn(kind,txt){const p=$('#pConnPill');p.hidden=false;p.className='conn'+(kind==='ok'?'':' '+kind);p.querySelector('span').textContent=txt}
+
 function rtLeave(){
  if(rt.chan&&sb){sb.removeChannel(rt.chan);rt.chan=null}
  clearInterval(rt.hostIv);rt.hostIv=null;
  clearInterval(rt.pollIv);rt.pollIv=null;
  rt.active=false;rt.role=null;rt.endsAtMs=0;rt.lastPhase=null;
+ $('#pConnPill').hidden=true;
  $('#swMemDone').hidden=false}
 
 function rtPreloadTbs(){
@@ -1655,9 +1673,25 @@ async function rtJoinTeam(code,team){
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>rtHandleTeamPhase(p.new))
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},p=>{
    if(p.new.team_name===team&&p.new.is_active===false){toast('Tim Anda dihapus oleh panitia','no');rtLeave();stopAll();show('v-menu')}})
-  .subscribe();
+  .subscribe(st=>pSetConn(st==='SUBSCRIBED'?'ok':'warn',st==='SUBSCRIBED'?'Realtime':'Polling'));
  rt.pollIv=setInterval(rtPollTeam,3000);
  rtHandleTeamPhase(room,sub)}
+
+ $('#swClearRound').onclick=async()=>{
+ if(sw.phase!=='recall')return;
+ const lo=sw.round*10;
+ if(!sw.slots.slice(lo,lo+10).some(v=>v!==null))return;
+ if(!await confirmBox('Kosongkan Ronde Ini?',`Seluruh 10 slot pada Ronde ${sw.round+1} akan dikembalikan ke daftar gambar.`,'Kosongkan'))return;
+ for(let i=lo;i<lo+10;i++)sw.slots[i]=null;
+ sw.sel=null;sw.swapSrc=null;FX.click();renderRecall();toast(`Ronde ${sw.round+1} dikosongkan`)};
+
+addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(!$('#modal').hidden&&modalCancel){modalCancel();return}
+ if(!$('#infoModal').hidden){$('#infoModal').hidden=true;return}
+ if(curView==='v-recall'&&sw.phase==='recall'){sw.sel=null;sw.swapSrc=null;renderRecall()}
+ else if(curView==='v-math'&&math.sel.length){math.sel.forEach(id=>math.cells[id]?.classList.remove('sel'));math.sel=[]}
+ else if(curView==='v-track'&&nt.phase==='answering'){ntClearVisual()}});
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rt.active&&rt.role==='team')rtPollTeam()});
 

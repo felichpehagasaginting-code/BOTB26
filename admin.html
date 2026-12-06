@@ -55,6 +55,17 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
 .modal{position:fixed;inset:0;background:rgba(20,33,61,.6);display:grid;place-items:center;z-index:100;padding:1rem}
 .mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:380px;width:100%;padding:1.2rem;text-align:center}
+.mbox.wide{max-width:720px;max-height:90vh;overflow-y:auto;text-align:left}
+.rv-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:.7rem 0}
+@media(max-width:640px){.rv-grid{grid-template-columns:repeat(5,1fr)}}
+.rv-item{position:relative;aspect-ratio:1;border:3px solid var(--no);border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer;padding:0}
+.rv-item.ok{border-color:var(--ok)}
+.rv-item.empty{border-style:dashed;border-color:var(--mut)}
+.rv-item img{width:100%;height:100%;object-fit:cover;display:block}
+.rv-item span{position:absolute;left:2px;top:2px;background:#fff;color:#14213D;font:800 .6rem/1 Nunito;padding:1px 4px;border-radius:5px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.7rem 0;text-align:center}
+.cmp-card{border:3px solid var(--ink);border-radius:12px;padding:.5rem;background:var(--bg)}
+.cmp-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;margin-bottom:.3rem}
 .qr-wrap{background:#fff;padding:.8rem;border-radius:14px;border:3px solid var(--ink);display:inline-block;margin:.7rem auto}
 .qr-wrap svg{display:block;width:220px;height:220px}
 body.proj-mode .no-proj{display:none!important}
@@ -181,6 +192,15 @@ body.proj-mode #dClock{font-size:1.4rem}
     </div>
   </div>
 </div>
+<div id="detailModal" class="modal" hidden>
+  <div class="mbox wide">
+    <div class="bar" style="margin-bottom:.5rem">
+      <h3 id="dtTitle">Hasil Submit</h3>
+      <button class="btn mini" id="dtClose" aria-label="Tutup">✕</button>
+    </div>
+    <div id="dtBody"></div>
+  </div>
+</div>
 
 <script>
 const SB_URL='https://ceeguksohitnqksfksdw.supabase.co';
@@ -247,6 +267,7 @@ async function loadTeams(){
   const{error}=await sb.rpc('admin_remove_team',{p_code:state.code,p_pin:state.pin,p_team_name:tn});
   if(error)toast(error.message,'no');else{toast(tn+' dihapus');loadTeams()}});
 
+const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.png','tbs/04.jpeg','tbs/05.jpeg','tbs/06.jpeg','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.png','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
  live.innerHTML=state.rows.map((r,i)=>`
   <div class="titem">
    <span class="sc" style="width:1.6rem">${i+1}.</span>
@@ -254,7 +275,32 @@ async function loadTeams(){
    <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`})</small></span>
    <span class="sc">${r.score}/50</span>
    <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
-  </div>`).join('')}
+   <button class="btn mini no-proj" data-detail="${i}">Lihat Hasil</button>
+  </div>`).join('');
+ live.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showTeamDetail(state.rows[+b.dataset.detail]))}
+
+function showTeamDetail(r){
+ if(!r)return;
+ const slots=Array.isArray(r.slots)&&r.slots.length===50?r.slots:Array(50).fill(null);
+ const rs=Array.isArray(r.round_scores)&&r.round_scores.length===5?r.round_scores:[0,0,0,0,0];
+ const acc=Math.round((r.score||0)/50*100);
+ $('#dtTitle').textContent=`Hasil — ${r.team_name} (${r.score}/50 · ${acc}%)`;
+ $('#dtBody').innerHTML=`
+  <p class="hint" style="margin-top:0">${rs.map((s,i)=>`R${i+1}: <b>${s}</b>`).join(' · ')} · Submit: <b>${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'Belum submit'}</b> (klik kotak untuk bandingkan)</p>
+  <div class="rv-grid">${slots.map((id,i)=>`
+   <button class="rv-item ${id===null?'empty':(id===i?'ok':'no')}" data-slot="${i}" title="Slot #${i+1}">
+    ${id!==null?`<img src="${TBS_IMGS[id]||''}" alt="">`:''}<span>${i+1}</span>
+   </button>`).join('')}</div>
+  <div id="dtCmp"></div>`;
+ $('#dtBody').querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.slot,got=slots[i];
+  $('#dtCmp').innerHTML=`<div class="cmp-grid">
+   <div class="cmp-card"><b>Jawaban ${r.team_name} (#${i+1})</b>${got!==null?`<img src="${TBS_IMGS[got]||''}" alt=""><div>Gambar #${got+1}</div>`:'<p class="hint">Kosong</p>'}</div>
+   <div class="cmp-card"><b>Kunci Seharusnya (#${i+1})</b><img src="${TBS_IMGS[i]||''}" alt=""><div>Gambar #${i+1}</div></div>
+  </div>`});
+ $('#detailModal').hidden=false}
+ $('#dtClose').onclick=()=>$('#detailModal').hidden=true;
+ $('#detailModal').onclick=e=>{if(e.target.id==='detailModal')$('#detailModal').hidden=true};
 
 function showQR(team,url){
  $('#qrTitle').textContent=team;

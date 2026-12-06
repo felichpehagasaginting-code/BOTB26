@@ -13,7 +13,9 @@
 :root[data-theme=dark]{--bg:#0F1530;--ink:#E8ECFF;--card:#1B2350;--mut:#A9B4DA}
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 Nunito,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 Nunito,system-ui,sans-serif;transition:background-color .2s ease,color .2s ease}
+@keyframes viewIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.anim-in{animation:viewIn .26s cubic-bezier(.22,1,.36,1) both}
 h1,h2,h3,.logo{font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;line-height:1.15;margin:0}
 .ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em;display:inline-block}
 header{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.2rem;border-bottom:3px solid var(--ink);background:var(--yel);color:#14213D;position:sticky;top:0;z-index:50}
@@ -66,10 +68,13 @@ textarea{width:100%;font:700 .92rem Nunito,sans-serif;border:3px solid var(--ink
 .login-box{max-width:440px;margin:2rem auto;width:100%}
 .login-box label{display:block;font-weight:800;margin:.6rem 0 .25rem;font-size:.9rem}
 .login-box input{width:100%}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate3d(-50%,14px,0);opacity:0;background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1)}
+.toast.show{transform:translate3d(-50%,0,0);opacity:1}
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
-.modal{position:fixed;inset:0;background:rgba(20,33,61,.6);display:grid;place-items:center;z-index:100;padding:1rem}
-.mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:380px;width:100%;padding:1.2rem;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(20,33,61,.6);display:grid;place-items:center;z-index:100;padding:1rem;opacity:0;transition:opacity .2s cubic-bezier(.22,1,.36,1)}
+.modal.open{opacity:1}
+.mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:380px;width:100%;padding:1.2rem;text-align:center;transform:scale(.95) translate3d(0,8px,0);opacity:0;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1)}
+.modal.open .mbox{transform:scale(1) translate3d(0,0,0);opacity:1}
 .mbox.wide{max-width:920px;max-height:92vh;overflow-y:auto;text-align:left}
 .rv-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:.7rem 0}
 @media(max-width:640px){.rv-grid{grid-template-columns:repeat(5,1fr)}}
@@ -117,7 +122,7 @@ textarea{width:100%;font:700 .92rem Nunito,sans-serif;border:3px solid var(--ink
 .imglb-stage img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center;transition:transform .18s cubic-bezier(.22,1,.36,1);pointer-events:none;will-change:transform}
 .imglb-stage.dragging img{transition:none}
 .imglb-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
-@media(prefers-reduced-motion:reduce){.imglb,.imglb-card,.imglb-stage img,.cmp-row{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .qr-wrap{background:#fff;padding:.8rem;border-radius:14px;border:3px solid var(--ink);display:inline-block;margin:.7rem auto}
 .qr-wrap svg{display:block;width:220px;height:220px}
 body.proj-mode .no-proj{display:none!important}
@@ -369,8 +374,15 @@ const sb=window.supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const mmss=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s%60)).padStart(2,'0');
 
-let toastT;
-function toast(m,k=''){const t=$('#toast');t.textContent=m;t.className='toast '+k;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+const _redMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function revealPanel(el){if(!el)return;el.classList.remove('anim-in');void el.offsetWidth;el.classList.add('anim-in')}
+function openModal(el){if(!el)return;clearTimeout(el._closeT);el.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')))}
+function closeModal(el){if(!el||el.hidden)return;el.classList.remove('open');clearTimeout(el._closeT);el._closeT=setTimeout(()=>{el.hidden=true},_redMotion()?0:210)}
+let toastT,toastHideT;
+function toast(m,k=''){const t=$('#toast');t.textContent=m;t.className='toast '+k;t.hidden=false;
+ clearTimeout(toastT);clearTimeout(toastHideT);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
+ toastT=setTimeout(()=>{t.classList.remove('show');toastHideT=setTimeout(()=>{t.hidden=true},_redMotion()?0:220)},2400)}
 
 const isDark=()=>document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
 function syncTheme(){const d=isDark();$('#icMoon').hidden=!d;$('#icSun').hidden=d}
@@ -386,8 +398,8 @@ function timeAgo(iso){if(!iso)return'—';const s=Math.max(0,Math.floor((Date.no
 
 function confirmModal(title,msg,yes='Ya, Lanjutkan'){return new Promise(res=>{
  $('#cmTitle').textContent=title;$('#cmMsg').textContent=msg;$('#cmYes').textContent=yes;
- const m=$('#confirmModal');m.hidden=false;
- const done=v=>{m.hidden=true;$('#cmYes').onclick=null;$('#cmNo').onclick=null;modalCancel=null;res(v)};
+ const m=$('#confirmModal');openModal(m);
+ const done=v=>{closeModal(m);$('#cmYes').onclick=null;$('#cmNo').onclick=null;modalCancel=null;res(v)};
  modalCancel=()=>done(false);$('#cmYes').onclick=()=>done(true);$('#cmNo').onclick=()=>done(false);$('#cmYes').focus()})}
 
 async function syncClock(){
@@ -470,7 +482,7 @@ async function loadTeams(){
 const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.jpeg','tbs/04.png','tbs/05.jpeg','tbs/06.png','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.jpeg','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
 async function showTeamDetail(teamName){
  $('#dtTitle').textContent=`Memuat hasil ${teamName}…`;$('#dtBody').innerHTML='<p class="hint">Mengambil data 50 slot dari server…</p>';
- $('#detailModal').hidden=false;
+ openModal($('#detailModal'));
  const{data:r,error}=await sb.from('botb_submissions').select('*').eq('room_code',state.code).eq('team_name',teamName).maybeSingle();
  if(error||!r){$('#dtBody').innerHTML='<p class="hint">Gagal memuat detail tim.</p>';return}
  const slots=Array.isArray(r.slots)&&r.slots.length===50?r.slots:Array(50).fill(null);
@@ -541,8 +553,8 @@ async function showTeamDetail(teamName){
   if(!row){$('#dtFilters').querySelector('[data-flt="all"]').click();row=document.getElementById('cmp-row-'+i)}
   if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),900)}
  });}
- $('#dtClose').onclick=()=>$('#detailModal').hidden=true;
- $('#detailModal').onclick=e=>{if(e.target.id==='detailModal')$('#detailModal').hidden=true};
+ $('#dtClose').onclick=()=>closeModal($('#detailModal'));
+ $('#detailModal').onclick=e=>{if(e.target.id==='detailModal')closeModal($('#detailModal'))};
 
 function showQR(team,url){
  $('#qrTitle').textContent=team;
@@ -552,9 +564,9 @@ function showQR(team,url){
   $('#qrBox').innerHTML=q.createSvgTag({scalable:true,margin:2});
  }else{$('#qrBox').textContent=url}
  $('#qrCopy').onclick=()=>copyTxt(url,`Link ${team} disalin`);
- $('#qrModal').hidden=false}
- $('#qrClose').onclick=()=>$('#qrModal').hidden=true;
- $('#qrModal').onclick=e=>{if(e.target.id==='qrModal')$('#qrModal').hidden=true};
+ openModal($('#qrModal'))}
+ $('#qrClose').onclick=()=>closeModal($('#qrModal'));
+ $('#qrModal').onclick=e=>{if(e.target.id==='qrModal')closeModal($('#qrModal'))};
  $('#btnProjector').onclick=()=>{
   const on=document.body.classList.toggle('proj-mode');
   $('#btnProjector').textContent=on?'Mode Admin':'Layar Proyektor'};
@@ -627,7 +639,7 @@ async function openRoom(code,pin){
  $('#dCode').textContent=code;$('#tRoomCode').textContent=code;
  document.querySelectorAll('header a[href*="view="]').forEach(a=>{
   const u=new URL(a.href);u.searchParams.set('room',code);a.href=u.pathname+u.search});
- $('#loginView').hidden=true;$('#dashView').hidden=false;$('#btnLogout').hidden=false;
+ $('#loginView').hidden=true;$('#dashView').hidden=false;revealPanel($('#dashView'));$('#btnLogout').hidden=false;
  updateHeader(room);await loadTeams();await loadAllRounds();await loadAllRooms();
  if(state.chan)sb.removeChannel(state.chan);
  clearInterval(state.pollIv);
@@ -642,19 +654,19 @@ async function openRoom(code,pin){
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
  b.classList.add('active');
- ['tabRoom','tabMulti','tabAll'].forEach(id=>$('#'+id).hidden=id!==b.dataset.tab);
+ ['tabRoom','tabMulti','tabAll'].forEach(id=>{const el=$('#'+id);el.hidden=id!==b.dataset.tab;if(id===b.dataset.tab)revealPanel(el)});
  if(b.dataset.tab==='tabMulti')loadAllRooms();
  if(b.dataset.tab==='tabAll')loadAllRounds()});
 
  $('#btnRefreshAll').onclick=loadAllRounds;
  $('#btnRefreshRooms').onclick=loadAllRooms;
- $('#btnHelp').onclick=()=>$('#helpModal').hidden=false;
- $('#hlpClose').onclick=()=>$('#helpModal').hidden=true;
- $('#helpModal').onclick=e=>{if(e.target.id==='helpModal')$('#helpModal').hidden=true};
+ $('#btnHelp').onclick=()=>openModal($('#helpModal'));
+ $('#hlpClose').onclick=()=>closeModal($('#helpModal'));
+ $('#helpModal').onclick=e=>{if(e.target.id==='helpModal')closeModal($('#helpModal'))};
 
- $('#btnBulkOpen').onclick=()=>$('#bulkModal').hidden=false;
- $('#bulkClose').onclick=()=>$('#bulkModal').hidden=true;
- $('#bulkModal').onclick=e=>{if(e.target.id==='bulkModal')$('#bulkModal').hidden=true};
+ $('#btnBulkOpen').onclick=()=>openModal($('#bulkModal'));
+ $('#bulkClose').onclick=()=>closeModal($('#bulkModal'));
+ $('#bulkModal').onclick=e=>{if(e.target.id==='bulkModal')closeModal($('#bulkModal'))};
  $('#bulkPreset15').onclick=()=>{$('#bulkText').value=Array.from({length:15},(_,i)=>`Tim ${i+1}`).join('\n')};
  $('#bulkSave').onclick=async()=>{
  const names=[...new Set($('#bulkText').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
@@ -664,7 +676,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   await sb.rpc('admin_register_team',{p_code:state.code,p_pin:state.pin,p_team_name:names[i],p_team_color:COLORS[(state.rows.length+i)%COLORS.length]});
  }
  $('#bulkSave').disabled=false;$('#bulkSave').textContent='Simpan Semua';
- $('#bulkModal').hidden=true;$('#bulkText').value='';
+ closeModal($('#bulkModal'));$('#bulkText').value='';
  await loadTeams();toast(`${names.length} tim berhasil didaftarkan`,'ok')};
 
  $('#btnGen15Rooms').onclick=async()=>{
@@ -698,7 +710,7 @@ async function massPhase(phase,sec,label){
  sessionStorage.removeItem('botb_admin');
  if(state.chan)sb.removeChannel(state.chan);
  clearInterval(state.iv);clearInterval(state.pollIv);setConn('ok','Siap');
- $('#dashView').hidden=true;$('#loginView').hidden=false;$('#btnLogout').hidden=true};
+ $('#dashView').hidden=true;$('#loginView').hidden=false;revealPanel($('#loginView'));$('#btnLogout').hidden=true};
 
 async function addTeam(){
  const name=$('#inTeam').value.trim();
@@ -751,7 +763,7 @@ addEventListener('keydown',e=>{
  }
  if(e.key!=='Escape')return;
  if(!$('#confirmModal').hidden&&modalCancel){modalCancel();return}
- ['#qrModal','#detailModal','#bulkModal','#helpModal'].forEach(id=>{if(!$(id).hidden)$(id).hidden=true})});
+ ['#qrModal','#detailModal','#bulkModal','#helpModal'].forEach(id=>{if(!$(id).hidden)closeModal($(id))})});
 
 const albState={label:'',scale:1,tx:0,ty:0,drag:false,sx:0,sy:0,prevFocus:null,closeT:null};
 function albApply(){

@@ -12,7 +12,7 @@
 :root[data-theme=dark]{--bg:#0F1530;--ink:#E8ECFF;--card:#1B2350;--mut:#A9B4DA}
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 Nunito,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 Nunito,system-ui,sans-serif;transition:background-color .2s ease,color .2s ease}
 h1,h2,h3,.logo{font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;line-height:1.1;margin:0}
 h2{font-size:1.35rem}h3{font-size:1.1rem}
 .ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em;display:inline-block}
@@ -29,7 +29,13 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .hero h1{font-size:clamp(2rem,6vw,3.4rem)}
 .hero p{color:var(--mut);max-width:34em;margin:.6rem auto 0;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.2rem}
-.card{font:inherit;text-align:left;width:100%;display:flex;flex-direction:column;gap:.5rem;padding:1.2rem;background:var(--c);color:var(--t);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);cursor:pointer;transition:transform .15s}
+.card{font:inherit;text-align:left;width:100%;display:flex;flex-direction:column;gap:.5rem;padding:1.2rem;background:var(--c);color:var(--t);border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+@keyframes viewIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.anim-in{animation:viewIn .26s cubic-bezier(.22,1,.36,1) both}
+#v-menu.anim-in .cards .card{animation:viewIn .32s cubic-bezier(.22,1,.36,1) both}
+#v-menu.anim-in .cards .card:nth-child(2){animation-delay:.045s}
+#v-menu.anim-in .cards .card:nth-child(3){animation-delay:.09s}
+#v-menu.anim-in .cards .card:nth-child(4){animation-delay:.135s}
 .card:hover{transform:translateY(-4px) rotate(-.6deg)}
 .card em{font:800 .85rem Nunito;font-style:normal;background:#fff;color:#14213D;border-radius:99px;padding:.1rem .7rem;align-self:flex-start}
 .card h3{font-size:1.5rem}.card p{margin:0;font-weight:700}
@@ -149,10 +155,13 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .bignote{position:fixed;inset:0;display:grid;place-items:center;z-index:130;pointer-events:none}
 .bignote .bn{background:var(--ok);color:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 var(--ink);padding:.8rem 2.2rem;font:800 2.2rem 'Baloo 2',sans-serif;transform:rotate(-1.5deg);animation:bnin .25s ease;transition:opacity .55s;text-shadow:0 2px 0 rgba(0,0,0,.15)}
 @keyframes bnin{from{transform:scale(.55) rotate(-1.5deg);opacity:0}}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate3d(-50%,14px,0);opacity:0;background:var(--ink);color:var(--bg);border-radius:14px;padding:.5em 1.1em;font-weight:800;z-index:99;max-width:90vw;text-align:center;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1)}
+.toast.show{transform:translate3d(-50%,0,0);opacity:1}
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
-.modal{position:fixed;inset:0;background:rgba(20,33,61,.55);display:grid;place-items:center;z-index:100;padding:1rem}
-.mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:420px;width:100%;padding:1.2rem}
+.modal{position:fixed;inset:0;background:rgba(20,33,61,.55);display:grid;place-items:center;z-index:100;padding:1rem;opacity:0;transition:opacity .2s cubic-bezier(.22,1,.36,1)}
+.modal.open{opacity:1}
+.mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:420px;width:100%;padding:1.2rem;transform:scale(.95) translate3d(0,8px,0);opacity:0;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s cubic-bezier(.22,1,.36,1)}
+.modal.open .mbox{transform:scale(1) translate3d(0,0,0);opacity:1}
 .mbox.wide{max-width:640px}
 .mbox h3{font-size:1.2rem}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -195,7 +204,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .conn i{width:.55rem;height:.55rem;border-radius:50%;background:var(--grn);display:inline-block}
 .conn.warn i{background:var(--yel)}.conn.err i{background:var(--no)}
 .kbd{display:inline-block;border:2px solid var(--ink);border-radius:6px;padding:0 .35em;font:800 .75rem Nunito;background:var(--card);color:var(--ink)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -631,20 +640,41 @@ function announceCorrect(big='JAWABAN BENAR',say='Jawaban benar'){
  showBigNote(big);playVoice(say);
 }
 
-/* ---------- toast & konfirmasi ---------- */
-let toastT;
+/* ---------- toast, modal & panel transitions ---------- */
+const _redMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function revealPanel(el){
+ if(!el)return;
+ el.classList.remove('anim-in');
+ void el.offsetWidth;
+ el.classList.add('anim-in');
+}
+function openModal(el){
+ if(!el)return;
+ clearTimeout(el._closeT);
+ el.hidden=false;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('open')));
+}
+function closeModal(el){
+ if(!el||el.hidden)return;
+ el.classList.remove('open');
+ clearTimeout(el._closeT);
+ el._closeT=setTimeout(()=>{el.hidden=true},_redMotion()?0:210);
+}
+let toastT,toastHideT;
 function toast(m,k=''){const t=$('#toast');t.textContent=m;t.className='toast '+k;t.hidden=false;
- clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+ clearTimeout(toastT);clearTimeout(toastHideT);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')));
+ toastT=setTimeout(()=>{t.classList.remove('show');toastHideT=setTimeout(()=>{t.hidden=true},_redMotion()?0:220)},2400)}
 let modalCancel=null;
 function confirmBox(title,msg,yes='Ya, lanjut'){return new Promise(res=>{
  $('#mTitle').textContent=title;$('#mMsg').textContent=msg;$('#mYes').textContent=yes;
- const m=$('#modal');m.hidden=false;
- const done=v=>{m.hidden=true;$('#mYes').onclick=null;$('#mNo').onclick=null;modalCancel=null;res(v)};
+ const m=$('#modal');openModal(m);
+ const done=v=>{closeModal(m);$('#mYes').onclick=null;$('#mNo').onclick=null;modalCancel=null;res(v)};
  modalCancel=()=>done(false);
  $('#mYes').onclick=()=>done(true);$('#mNo').onclick=()=>done(false);$('#mYes').focus()})}
-function infoBox(title,html){$('#imTitle').textContent=title;$('#imBody').innerHTML=html;$('#infoModal').hidden=false}
-$('#imClose').onclick=()=>$('#infoModal').hidden=true;
-$('#infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal')$('#infoModal').hidden=true});
+function infoBox(title,html){$('#imTitle').textContent=title;$('#imBody').innerHTML=html;openModal($('#infoModal'))}
+$('#imClose').onclick=()=>closeModal($('#infoModal'));
+$('#infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal')closeModal($('#infoModal'))});
 $('#btnPlayerHelp').onclick=()=>infoBox('Panduan Cepat BOTB',`
  <ul class="rules" style="margin:0">
   <li><b>Sawit Recall:</b> Klik gambar di kanan lalu klik slot nomor, atau <b>klik dua slot terisi</b> untuk menukar posisi, atau drag &amp; drop. Pakai <b>Kosongkan Ronde</b> untuk mengulang ronde aktif.</li>
@@ -659,19 +689,19 @@ function clearProjState(mode){try{const db=JSON.parse(localStorage.getItem(PROJ_
 
 /* ---------- navigasi ---------- */
 let curView='v-menu';
-function show(id){$$('.v').forEach(v=>v.hidden=v.id!==id);curView=id;scrollTo(0,0)}
+function show(id){$$('.v').forEach(v=>{const on=v.id===id;v.hidden=!on;if(on)revealPanel(v)});curView=id;scrollTo({top:0,behavior:_redMotion()?'auto':'smooth'})}
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{FX.click();
  const id=b.dataset.go;show(id);
- if(id==='v-math'){$('#mathSetup').hidden=false;$('#mathPlay').hidden=true;$('#mathRes').hidden=true}
+ if(id==='v-math'){$('#mathSetup').hidden=false;$('#mathPlay').hidden=true;$('#mathRes').hidden=true;revealPanel($('#mathSetup'))}
  if(id==='v-recall'){showSw('swSetup');loadPortalTeams($('#pRoomCode')?.value||'BOTB26')}
- if(id==='v-track'){$('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true}}));
+ if(id==='v-track'){$('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true;revealPanel($('#ntSetup'))}}));
 $$('[data-back]').forEach(b=>b.addEventListener('click',()=>goHome()));
 
 function stopAll(){[math,nt,sw].forEach(o=>['turnIv','sessIv','jedaIv','timerIv'].forEach(k=>{if(o[k]){clearInterval(o[k]);o[k]=null}}))}
 function anythingRunning(){return[math,nt,sw].some(o=>o.turnIv||o.sessIv||o.jedaIv||o.timerIv)}
 async function goHome(){
  if(anythingRunning()&&!await confirmBox('Keluar ke menu?','Babak yang sedang berjalan akan dihentikan dan progres hilang.','Keluar'))return;
- stopAll();$('#lbOv').hidden=true;show('v-menu')}
+ stopAll();closeModal($('#lbOv'));show('v-menu')}
  $('#btnHome').onclick=goHome;
  $('#logoHome').addEventListener('click',e=>{e.preventDefault();goHome()});
 addEventListener('beforeunload',e=>{if(anythingRunning()){e.preventDefault();e.returnValue=''}});
@@ -849,7 +879,7 @@ function startMath(names,saved=null){
  $('#mathSess').textContent=mmss(math.sessLeft);$('#mathSess').classList.toggle('low',math.sessLeft<=60);
  $('#mathPairs').textContent=math.pairsLeft+' pasang';
  buildMathBoard();renderMathRows();syncMathPauseUI();
- $('#mathSetup').hidden=true;$('#mathRes').hidden=true;$('#mathPlay').hidden=false;
+ $('#mathSetup').hidden=true;$('#mathRes').hidden=true;$('#mathPlay').hidden=false;revealPanel($('#mathPlay'));
  ['jedaIv','turnIv','sessIv'].forEach(k=>{if(math[k]){clearInterval(math[k]);math[k]=null}});
  math.turnIv=setInterval(()=>{if(math.phase!=='running'||math.over||math.paused)return;
   math.turnLeft--;
@@ -886,7 +916,7 @@ function finishMath(done){stopAll();math.over=true;math.phase='over';FX.win();cl
  const tieWin=tieScore&&tot(rank[0])<tot(rank[1]);
  const tieStuck=tieScore&&tot(rank[0])===tot(rank[1]);
  $('#mathPlay').hidden=true;
- const r=$('#mathRes');r.hidden=false;
+ const r=$('#mathRes');r.hidden=false;revealPanel(r);
  r.innerHTML=`<div class="panel res">
   <div class="kicker">${done?'SEMUA PASANGAN DITEMUKAN':'SESI BERAKHIR'}</div>
   <h2>Hasil Babak 2</h2>
@@ -1039,7 +1069,7 @@ function buildSwImages(done){
 const swMgr=teamInputs('#swTeams',3,1,8);
  $('#swAddTeam').onclick=()=>{FX.click();swMgr.add()};
 
-function showSw(part){['swSetup','swHostDash','swTeamLobby','swMem','swPlay','swRes','swRank'].forEach(id=>$('#'+id).hidden=id!==part)}
+function showSw(part){['swSetup','swHostDash','swTeamLobby','swMem','swPlay','swRes','swRank'].forEach(id=>{const el=$('#'+id);if(el){el.hidden=id!==part;if(id===part)revealPanel(el)}})}
 
 function swTick(clock,onEnd){
  if(rt.active&&rt.role==='team'&&rt.endsAtMs){
@@ -1208,9 +1238,9 @@ async function swShowLb(){
    <span class="sc">${x.score}/50</span></div>`).join('')}
   <div class="row" style="justify-content:flex-end">
    <button class="btn b2" id="lbGo">${ic('next')} Lanjut Ronde ${sw.round+2}</button></div>`;
- $('#lbOv').hidden=false;
+ openModal($('#lbOv'));
  $('#lbGo').onclick=()=>{
-  $('#lbOv').hidden=true;
+  closeModal($('#lbOv'));
   sw.round++;sw.phase='recall';
   renderRecall();
   swResumeTimer($('#swRecallClock'),swTimeUpFinalize);
@@ -1395,7 +1425,7 @@ function ntLoad(i,reserve=false,saved=null){nt.qIdx=i;nt.reserve=reserve;nt.paus
  nt.phase=saved?saved.phase:'idle';
  nt.left=saved?saved.left:CFG.ntPerQ;
  clearInterval(nt.timerIv);nt.timerIv=null;
- $('#ntRes').hidden=true;$('#ntPlay').hidden=false;$('#ntSetup').hidden=true;
+ $('#ntRes').hidden=true;$('#ntPlay').hidden=false;$('#ntSetup').hidden=true;revealPanel($('#ntPlay'));
  Object.values(nt.cells).forEach(c=>c.classList.remove('sel','ans','ok','bad'));
  nt.sel.clear();updateSelInfo();
  $('#ntCounter').textContent=reserve?(nt.reserveIdx===0?'SOAL CADANGAN 1':'SOAL CADANGAN 2'):`SOAL ${i+1}/15`;
@@ -1516,7 +1546,7 @@ function ntResult(){clearInterval(nt.timerIv);nt.timerIv=null;nt.phase='result';
  $('#ntPlay').hidden=true;$('#ntSetup').hidden=true;
  const rank=[...nt.teams].sort((a,b)=>b.score-a.score);
  const winners=rank.filter(t=>t.score===rank[0].score);
- const r=$('#ntRes');r.hidden=false;
+ const r=$('#ntRes');r.hidden=false;revealPanel(r);
  if(winners.length===1||nt.winner){
   syncRoundToAdmin('nt',nt.teams);
   const w=nt.winner||winners[0];
@@ -1530,7 +1560,7 @@ function ntResult(){clearInterval(nt.timerIv);nt.timerIv=null;nt.phase='result';
     <button class="btn b2" id="ntAgain">${ic('refresh')} Ulangi Babak</button>
     <button class="btn" id="ntMenu">${ic('home')} Menu</button></div></div>`;
   $('#ntAgain').onclick=()=>{nt.reserveIdx=0;nt.winner=null;
-   $('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true};
+   $('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true;revealPanel($('#ntSetup'))};
  }else{
   r.innerHTML=`<div class="panel res">
    <div class="kicker">15 SOAL SELESAI</div>
@@ -1750,7 +1780,7 @@ addEventListener('keydown',e=>{
  }
  if(e.key!=='Escape')return;
  if(!$('#modal').hidden&&modalCancel){modalCancel();return}
- if(!$('#infoModal').hidden){$('#infoModal').hidden=true;return}
+ if(!$('#infoModal').hidden){closeModal($('#infoModal'));return}
  if(curView==='v-recall'&&sw.phase==='recall'){sw.sel=null;sw.swapSrc=null;renderRecall()}
  else if(curView==='v-math'&&math.sel.length){math.sel.forEach(id=>math.cells[id]?.classList.remove('sel'));math.sel=[]}
  else if(curView==='v-track'&&nt.phase==='answering'){ntClearVisual()}});

@@ -70,7 +70,7 @@ textarea{width:100%;font:700 .92rem Nunito,sans-serif;border:3px solid var(--ink
 .toast.no{background:var(--no);color:#fff}.toast.ok{background:var(--ok);color:#fff}
 .modal{position:fixed;inset:0;background:rgba(20,33,61,.6);display:grid;place-items:center;z-index:100;padding:1rem}
 .mbox{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 8px 0 var(--ink);max-width:380px;width:100%;padding:1.2rem;text-align:center}
-.mbox.wide{max-width:720px;max-height:90vh;overflow-y:auto;text-align:left}
+.mbox.wide{max-width:920px;max-height:92vh;overflow-y:auto;text-align:left}
 .rv-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:.7rem 0}
 @media(max-width:640px){.rv-grid{grid-template-columns:repeat(5,1fr)}}
 .rv-item{position:relative;aspect-ratio:1;border:3px solid var(--no);border-radius:8px;overflow:hidden;background:var(--bg);cursor:pointer;padding:0}
@@ -78,9 +78,46 @@ textarea{width:100%;font:700 .92rem Nunito,sans-serif;border:3px solid var(--ink
 .rv-item.empty{border-style:dashed;border-color:var(--mut)}
 .rv-item img{width:100%;height:100%;object-fit:cover;display:block}
 .rv-item span{position:absolute;left:2px;top:2px;background:#fff;color:#14213D;font:800 .6rem/1 Nunito;padding:1px 4px;border-radius:5px}
-.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.7rem 0;text-align:center}
-.cmp-card{border:3px solid var(--ink);border-radius:12px;padding:.5rem;background:var(--bg)}
-.cmp-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;margin-bottom:.3rem}
+.cmp-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:.7rem 0;padding:.55rem .7rem;border:2px solid var(--ink);border-radius:12px;background:var(--bg)}
+.cmp-stats{display:flex;gap:.4rem;flex-wrap:wrap;font-size:.82rem;font-weight:800}
+.cmp-pill{padding:.2rem .55rem;border-radius:999px;border:2px solid var(--ink);background:var(--card)}
+.cmp-pill.ok{background:rgba(16,185,129,.18);border-color:var(--ok);color:var(--ok)}
+.cmp-pill.no{background:rgba(239,68,68,.16);border-color:var(--no);color:var(--no)}
+.cmp-pill.emp{background:rgba(148,163,184,.18);border-color:var(--mut);color:var(--mut)}
+.cmp-filters{display:flex;gap:.35rem;flex-wrap:wrap}
+.cmp-filters .btn.active{background:var(--blue);color:#fff}
+.cmp-list{display:grid;gap:.55rem;margin-top:.6rem}
+.cmp-head{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:.6rem;padding:.35rem .65rem;font:800 .78rem Nunito;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+.cmp-row{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:.6rem;align-items:center;padding:.55rem .65rem;border:2px solid var(--ink);border-radius:12px;background:var(--bg);transition:transform .15s ease}
+.cmp-row.no{border-color:var(--no);background:rgba(239,68,68,.06)}
+.cmp-row.ok{border-color:var(--ok);background:rgba(16,185,129,.05)}
+.cmp-row.empty{border-style:dashed;border-color:var(--mut)}
+.cmp-row.flash{outline:3px solid var(--yel);outline-offset:2px}
+.cmp-cell{display:flex;align-items:center;gap:.55rem;min-width:0}
+.cmp-thumb{width:54px;height:54px;flex-shrink:0;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--card);padding:0;cursor:pointer;display:grid;place-items:center}
+.cmp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cmp-meta{font-size:.82rem;line-height:1.25;min-width:0}
+.cmp-meta b{display:block;font-size:.86rem}
+.cmp-status{display:flex;flex-direction:column;gap:.2rem;font-size:.82rem}
+.cmp-badge{display:inline-flex;align-items:center;gap:.3rem;width:fit-content;padding:.18rem .55rem;border-radius:999px;font-weight:800;font-size:.78rem;border:2px solid var(--ink)}
+.cmp-badge.ok{background:rgba(16,185,129,.2);border-color:var(--ok);color:var(--ok)}
+.cmp-badge.no{background:rgba(239,68,68,.2);border-color:var(--no);color:var(--no)}
+.cmp-badge.empty{background:rgba(148,163,184,.2);border-color:var(--mut);color:var(--mut)}
+.cmp-err-note{font-weight:700;color:var(--no);font-size:.78rem}
+@media(max-width:640px){.cmp-head{display:none}.cmp-row{grid-template-columns:1fr;gap:.45rem}}
+.imglb{position:fixed;inset:0;z-index:140;background:rgba(14,20,34,.88);display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;transition:opacity .22s cubic-bezier(.22,1,.36,1)}
+.imglb.open{opacity:1}
+.imglb-card{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:0 10px 0 var(--ink);width:min(94vw,720px);padding:.9rem;display:flex;flex-direction:column;gap:.7rem;transform:scale(.93) translateY(10px);opacity:0;transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .22s cubic-bezier(.22,1,.36,1)}
+.imglb.open .imglb-card{transform:scale(1) translateY(0);opacity:1}
+.imglb-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.imglb-title{font:800 1.05rem 'Baloo 2',sans-serif}
+.imglb-stage{position:relative;width:100%;height:min(62vh,520px);background:#0B101B;border:3px solid var(--ink);border-radius:14px;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none}
+.imglb-stage.zoomed{cursor:grab}
+.imglb-stage.dragging{cursor:grabbing}
+.imglb-stage img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center;transition:transform .18s cubic-bezier(.22,1,.36,1);pointer-events:none;will-change:transform}
+.imglb-stage.dragging img{transition:none}
+.imglb-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.imglb,.imglb-card,.imglb-stage img,.cmp-row{transition:none!important}}
 .qr-wrap{background:#fff;padding:.8rem;border-radius:14px;border:3px solid var(--ink);display:inline-block;margin:.7rem auto}
 .qr-wrap svg{display:block;width:220px;height:220px}
 body.proj-mode .no-proj{display:none!important}
@@ -266,6 +303,25 @@ body.proj-mode #dClock{font-size:1.4rem}
     <div id="dtBody"></div>
   </div>
 </div>
+<div id="adminImgLb" class="imglb" hidden role="dialog" aria-modal="true" aria-labelledby="albTitle">
+  <div class="imglb-card">
+    <div class="imglb-head">
+      <div class="imglb-title" id="albTitle">Preview · 100%</div>
+      <div class="cmp-filters">
+        <button class="btn mini" id="albZoomOut" aria-label="Perkecil">−</button>
+        <button class="btn mini" id="albZoomReset" aria-label="Reset zoom">1×</button>
+        <button class="btn mini" id="albZoomIn" aria-label="Perbesar">+</button>
+        <button class="btn mini" id="albClose" aria-label="Tutup preview">✕</button>
+      </div>
+    </div>
+    <div class="imglb-stage" id="albStage">
+      <img id="albImg" alt="Preview Gambar Sawit">
+    </div>
+    <div class="imglb-foot">
+      <span class="hint" style="margin:0;font-size:.78rem">Scroll / klik ganda untuk zoom · Geser saat zoom · Esc tutup</span>
+    </div>
+  </div>
+</div>
 <div id="confirmModal" class="modal" hidden>
   <div class="mbox" style="text-align:left">
     <h3 id="cmTitle">Konfirmasi</h3>
@@ -411,7 +467,7 @@ async function loadTeams(){
   if(err)toast(friendlyErr(err),'no');else{toast(tn+' dihapus');loadTeams()}});
  renderLiveRows()}
 
-const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.png','tbs/04.jpeg','tbs/05.jpeg','tbs/06.jpeg','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.png','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
+const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.jpeg','tbs/04.png','tbs/05.jpeg','tbs/06.png','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.jpeg','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
 async function showTeamDetail(teamName){
  $('#dtTitle').textContent=`Memuat hasil ${teamName}…`;$('#dtBody').innerHTML='<p class="hint">Mengambil data 50 slot dari server…</p>';
  $('#detailModal').hidden=false;
@@ -420,20 +476,71 @@ async function showTeamDetail(teamName){
  const slots=Array.isArray(r.slots)&&r.slots.length===50?r.slots:Array(50).fill(null);
  const rs=Array.isArray(r.round_scores)&&r.round_scores.length===5?r.round_scores:[0,0,0,0,0];
  const acc=Math.round((r.score||0)/50*100);
+ let okCnt=0,noCnt=0,empCnt=0;
+ slots.forEach((id,i)=>{if(id===null)empCnt++;else if(id===i)okCnt++;else noCnt++});
  $('#dtTitle').textContent=`Hasil — ${r.team_name} (${r.score}/50 · ${acc}%)`;
  $('#dtBody').innerHTML=`
-  <p class="hint" style="margin-top:0">${rs.map((s,i)=>`R${i+1}: <b>${s}</b>`).join(' · ')} · Submit: <b>${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'Belum submit'}</b> (klik kotak untuk bandingkan)</p>
+  <p class="hint" style="margin-top:0">${rs.map((s,i)=>`R${i+1}: <b>${s}</b>`).join(' · ')} · Submit: <b>${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'Belum submit'}</b></p>
   <div class="rv-grid">${slots.map((id,i)=>`
-   <button class="rv-item ${id===null?'empty':(id===i?'ok':'no')}" data-slot="${i}" title="Slot #${i+1}">
+   <button class="rv-item ${id===null?'empty':(id===i?'ok':'no')}" data-slot="${i}" title="Slot #${i+1}: ${id===null?'Kosong':(id===i?'Benar':'Salah (pilih #'+(id+1)+')')}">
     ${id!==null?`<img src="${TBS_IMGS[id]||''}" alt="">`:''}<span>${i+1}</span>
    </button>`).join('')}</div>
-  <div id="dtCmp"></div>`;
+  <div class="cmp-bar">
+   <div class="cmp-stats">
+    <span class="cmp-pill">Total: 50</span>
+    <span class="cmp-pill ok">✓ Benar: ${okCnt}</span>
+    <span class="cmp-pill no">✗ Salah: ${noCnt}</span>
+    <span class="cmp-pill emp">○ Kosong: ${empCnt}</span>
+   </div>
+   <div class="cmp-filters" id="dtFilters">
+    <button class="btn mini active" data-flt="all">Semua (50)</button>
+    <button class="btn mini" data-flt="no">Salah (${noCnt})</button>
+    <button class="btn mini" data-flt="empty">Kosong (${empCnt})</button>
+    <button class="btn mini" data-flt="ok">Benar (${okCnt})</button>
+   </div>
+  </div>
+  <div class="cmp-head"><div>Jawaban ${r.team_name}</div><div>Status Indikator</div><div>Urutan Benar (Docs)</div></div>
+  <div class="cmp-list" id="dtCompareList"></div>`;
+ const renderCompare=(flt='all')=>{
+  const list=$('#dtCompareList');
+  const rows=slots.map((got,i)=>{
+   const st=got===null?'empty':(got===i?'ok':'no');
+   if(flt!=='all'&&st!==flt)return '';
+   const statusHtml=st==='ok'
+    ?`<span class="cmp-badge ok">✓ Benar</span><span class="hint" style="margin:0;font-size:.76rem">Sesuai urutan #${i+1}</span>`
+    :(st==='no'
+     ?`<span class="cmp-badge no">✗ Salah</span><span class="cmp-err-note">Tim pilih Gambar #${got+1} — seharusnya #${i+1}</span>`
+     :`<span class="cmp-badge empty">○ Kosong</span><span class="hint" style="margin:0;font-size:.76rem">Belum diisi — seharusnya #${i+1}</span>`);
+   return `<div class="cmp-row ${st}" id="cmp-row-${i}">
+    <div class="cmp-cell">
+     ${got!==null
+      ?`<button class="cmp-thumb" data-zoom-src="${TBS_IMGS[got]||''}" data-zoom-lbl="Jawaban ${r.team_name} Slot #${i+1} (Gambar #${got+1})" aria-label="Perbesar jawaban slot ${i+1}"><img src="${TBS_IMGS[got]||''}" alt=""></button>
+        <div class="cmp-meta"><b>Slot #${i+1}</b><span>Gambar #${got+1}</span></div>`
+      :`<div class="cmp-thumb" style="cursor:default"><span class="hint" style="margin:0">—</span></div>
+        <div class="cmp-meta"><b>Slot #${i+1}</b><span class="hint" style="margin:0">Kosong</span></div>`}
+    </div>
+    <div class="cmp-status">${statusHtml}</div>
+    <div class="cmp-cell">
+     <button class="cmp-thumb" data-zoom-src="${TBS_IMGS[i]||''}" data-zoom-lbl="Kunci Docs Urutan #${i+1}" aria-label="Perbesar kunci docs urutan ${i+1}"><img src="${TBS_IMGS[i]||''}" alt=""></button>
+     <div class="cmp-meta"><b>Docs #${i+1}</b><span>Urutan Asli</span></div>
+    </div>
+   </div>`;
+  }).join('');
+  list.innerHTML=rows||'<p class="hint">Tidak ada item untuk filter ini.</p>';
+  list.querySelectorAll('[data-zoom-src]').forEach(btn=>btn.onclick=()=>openAdminLb(btn.dataset.zoomSrc,btn.dataset.zoomLbl));
+ };
+ renderCompare('all');
+ $('#dtFilters').querySelectorAll('[data-flt]').forEach(btn=>btn.onclick=()=>{
+  $('#dtFilters').querySelectorAll('[data-flt]').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  renderCompare(btn.dataset.flt);
+ });
  $('#dtBody').querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
-  const i=+b.dataset.slot,got=slots[i];
-  $('#dtCmp').innerHTML=`<div class="cmp-grid">
-   <div class="cmp-card"><b>Jawaban ${r.team_name} (#${i+1})</b>${got!==null?`<img src="${TBS_IMGS[got]||''}" alt=""><div>Gambar #${got+1}</div>`:'<p class="hint">Kosong</p>'}</div>
-   <div class="cmp-card"><b>Kunci Seharusnya (#${i+1})</b><img src="${TBS_IMGS[i]||''}" alt=""><div>Gambar #${i+1}</div></div>
-  </div>`})}
+  const i=+b.dataset.slot;
+  let row=document.getElementById('cmp-row-'+i);
+  if(!row){$('#dtFilters').querySelector('[data-flt="all"]').click();row=document.getElementById('cmp-row-'+i)}
+  if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),900)}
+ });}
  $('#dtClose').onclick=()=>$('#detailModal').hidden=true;
  $('#detailModal').onclick=e=>{if(e.target.id==='detailModal')$('#detailModal').hidden=true};
 
@@ -635,9 +742,54 @@ async function setPhase(phase,sec){
  $('#btnPrint').onclick=()=>window.print();
 
 addEventListener('keydown',e=>{
+ if(!$('#adminImgLb').hidden){
+  if(e.key==='Escape'){e.preventDefault();closeAdminLb();return}
+  if(e.key==='+'||e.key==='='){e.preventDefault();albZoom(0.5);return}
+  if(e.key==='-'){e.preventDefault();albZoom(-0.5);return}
+  if(e.key==='0'){e.preventDefault();albResetZoom();return}
+  return;
+ }
  if(e.key!=='Escape')return;
  if(!$('#confirmModal').hidden&&modalCancel){modalCancel();return}
  ['#qrModal','#detailModal','#bulkModal','#helpModal'].forEach(id=>{if(!$(id).hidden)$(id).hidden=true})});
+
+const albState={label:'',scale:1,tx:0,ty:0,drag:false,sx:0,sy:0,prevFocus:null,closeT:null};
+function albApply(){
+ const img=$('#albImg'),st=$('#albStage');
+ img.style.transform=`translate3d(${albState.tx}px,${albState.ty}px,0) scale(${albState.scale})`;
+ st.classList.toggle('zoomed',albState.scale>1);
+ $('#albTitle').textContent=`${albState.label} · ${Math.round(albState.scale*100)}%`;
+ $('#albZoomReset').textContent=`${albState.scale.toFixed(albState.scale%1?1:0)}×`;
+}
+function albResetZoom(){albState.scale=1;albState.tx=0;albState.ty=0;albApply()}
+function albClampPan(){
+ if(albState.scale<=1){albState.tx=0;albState.ty=0;return}
+ const r=$('#albStage').getBoundingClientRect();
+ const maxX=Math.max(0,(r.width*(albState.scale-1))/2),maxY=Math.max(0,(r.height*(albState.scale-1))/2);
+ albState.tx=Math.max(-maxX,Math.min(maxX,albState.tx));albState.ty=Math.max(-maxY,Math.min(maxY,albState.ty));
+}
+function albZoom(d){albState.scale=Math.max(1,Math.min(4,Math.round((albState.scale+d)*100)/100));albClampPan();albApply()}
+function openAdminLb(src,label){
+ if(!src)return;
+ clearTimeout(albState.closeT);albState.prevFocus=document.activeElement;albState.label=label||'Preview';
+ $('#albImg').src=src;albResetZoom();
+ const lb=$('#adminImgLb');lb.hidden=false;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{lb.classList.add('open');$('#albClose').focus()}));
+}
+function closeAdminLb(){
+ const lb=$('#adminImgLb');lb.classList.remove('open');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ clearTimeout(albState.closeT);albState.closeT=setTimeout(()=>{lb.hidden=true;albState.prevFocus?.focus?.()},reduced?0:210);
+}
+$('#albClose').onclick=closeAdminLb;
+$('#adminImgLb').onclick=e=>{if(e.target.id==='adminImgLb')closeAdminLb()};
+$('#albZoomIn').onclick=()=>albZoom(0.5);$('#albZoomOut').onclick=()=>albZoom(-0.5);$('#albZoomReset').onclick=albResetZoom;
+$('#albStage').addEventListener('wheel',e=>{e.preventDefault();albZoom(e.deltaY<0?0.3:-0.3)},{passive:false});
+$('#albStage').addEventListener('dblclick',()=>{if(albState.scale>1)albResetZoom();else{albState.scale=2.5;albApply()}});
+$('#albStage').addEventListener('pointerdown',e=>{if(albState.scale<=1)return;albState.drag=true;albState.sx=e.clientX-albState.tx;albState.sy=e.clientY-albState.ty;$('#albStage').classList.add('dragging');$('#albStage').setPointerCapture?.(e.pointerId)});
+$('#albStage').addEventListener('pointermove',e=>{if(!albState.drag)return;albState.tx=e.clientX-albState.sx;albState.ty=e.clientY-albState.sy;albClampPan();albApply()});
+$('#albStage').addEventListener('pointerup',()=>{albState.drag=false;$('#albStage').classList.remove('dragging')});
+$('#albStage').addEventListener('pointercancel',()=>{albState.drag=false;$('#albStage').classList.remove('dragging')});
 
 (function autoAuth(){
  try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');if(s?.code&&s?.pin)openRoom(s.code,s.pin)}catch(e){}})();

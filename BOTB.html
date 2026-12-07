@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BOTB – Battle of the Brain</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FFC933">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="/shared.js"></script>
 <style>
 :root{--bg:#EEF3FF;--ink:#14213D;--card:#fff;--blue:#3A5BFF;--yel:#FFC933;--org:#FF7A3D;--grn:#22C58B;--pink:#FF5D8F;--mut:#55627F;--ok:#0E9A67;--no:#E0345F;box-sizing:border-box}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F1530;--ink:#E8ECFF;--card:#1B2350;--mut:#A9B4DA}}
@@ -22,6 +25,7 @@ header{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.2rem;border-bot
 .logo{font-weight:800;font-size:1.5rem;text-decoration:none;color:inherit;display:flex;align-items:baseline;gap:.5rem}
 .logo span{font:700 .9rem Nunito,sans-serif}
 .topbtns{margin-left:auto;display:flex;gap:.4rem}
+.pause-banner{margin:0 0 .8rem;padding:.65rem 1rem;border:3px solid var(--ink);border-radius:14px;background:var(--yel);color:#14213D;font-weight:800;text-align:center;box-shadow:0 4px 0 var(--ink)}
 main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .hero{text-align:center;padding:1.5rem 0 1.8rem}
 .tiles{display:flex;justify-content:center;gap:.5rem;margin-bottom:1rem}
@@ -360,7 +364,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
         <div class="rt-box">
           <b>Panel Host / Panitia</b>
           <input id="rtHostCode" maxlength="16" value="BOTB26" placeholder="Kode Room (mis. BOTB26)">
-          <input id="rtHostPin" maxlength="12" type="password" value="2026" placeholder="PIN Panitia">
+          <input id="rtHostPin" maxlength="24" type="password" value="" placeholder="Password admin">
           <button class="btn b2" id="rtCreateBtn"><svg class="ic"><use href="#i-play"></use></svg> Buka Room Host</button>
         </div>
         <div class="rt-box">
@@ -402,6 +406,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
     </div>
     </div>
   </div>
+  <div id="swPauseBanner" class="pause-banner" hidden>⏸ Timer sedang dijeda oleh panitia — tunggu instruksi untuk melanjutkan.</div>
   <div id="swMem" hidden>
     <div class="bar">
       <h2><svg class="ic"><use href="#i-palm"></use></svg> Fase Hafal — <span id="swMemTeam">—</span></h2>
@@ -982,7 +987,7 @@ function makeSwImage(i){
  return c.toDataURL('image/jpeg',.86)}
 
 /* ---- manajer foto TBS asli (upload + localStorage) ---- */
-const SW_DEFAULT_TBS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.jpeg','tbs/04.png','tbs/05.jpeg','tbs/06.png','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.jpeg','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
+const {SB_URL,SB_KEY,TBS_IMGS:SW_DEFAULT_TBS,esc}=window.BOTB_SHARED;
 const sw={teams:[],idx:0,results:[],imgs:[],custom:SW_DEFAULT_TBS.slice(),genCache:{},
  pool:[],slots:Array(50).fill(null),sel:null,swapSrc:null,timerIv:null,left:0,phase:null,
  submitTs:0,round:0,roundScores:[0,0,0,0,0]};
@@ -990,7 +995,11 @@ let dragId=null,dragFrom=null,swPhotoSlot=-1;
 
 (function loadSwPhotos(){try{
  const s=JSON.parse(localStorage.getItem('botb_sw_photos_v1')||'null');
- if(Array.isArray(s)&&s.length===50)sw.custom=s;
+ if(Array.isArray(s)&&s.length===50){
+  const hasLegacy=s.some(v=>typeof v==='string'&&/^tbs\/\d+\.(?:jpeg|jpg|png)$/i.test(v));
+  if(hasLegacy){localStorage.removeItem('botb_sw_photos_v1')}
+  else{sw.custom=s}
+ }
 }catch(e){}})();
 function saveSwPhotos(){try{
  localStorage.setItem('botb_sw_photos_v1',JSON.stringify(sw.custom));
@@ -1088,7 +1097,7 @@ function swResumeTimer(clock,onEnd){if(sw.left<=0)return;
 function swBeginTeam(){sw.slots=Array(50).fill(null);sw.sel=null;sw.submitTs=0;sw.phase='mem';
  sw.round=0;sw.roundScores=[0,0,0,0,0];
  const col=TEAM_COLORS[sw.idx%6];
- $('#swMemTeam').innerHTML=`<span class="dot" style="display:inline-block;width:.95rem;height:.95rem;border-radius:50%;border:3px solid var(--ink);background:${col}"></span> ${sw.teams[sw.idx]}`;
+ $('#swMemTeam').innerHTML=`<span class="dot" style="display:inline-block;width:.95rem;height:.95rem;border-radius:50%;border:3px solid var(--ink);background:${col}"></span> ${esc(sw.teams[sw.idx])}`;
  const g=$('#swMemGrid');g.innerHTML='';
  const memItems=sw.imgs.slice(0,50).map((src,idx)=>({src,label:`Urutan Asli #${idx+1}`}));
  for(let i=0;i<50;i++){
@@ -1209,7 +1218,7 @@ async function swSubmitRound(auto=false){
  if(rt.active&&rt.role==='team'){
   const cum=sw.roundScores.slice(0,sw.round+1).reduce((a,b)=>a+b,0);
   const nextR=Math.min(5,sw.round+2);
-  sb?.rpc('sync_botb_round_progress',{p_room_code:rt.code,p_team_name:rt.team,p_round:nextR,p_round_scores:sw.roundScores,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:cum}).then(()=>{});
+  rpcWithRetry('sync_botb_round_progress',{p_room_code:rt.code,p_team_name:rt.team,p_round:nextR,p_round_scores:sw.roundScores,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:cum});
  }
  FX.bell();
  showBigNote(`RONDE ${sw.round+1} SELESAI`);
@@ -1584,10 +1593,42 @@ function ntStart(){nt.teams=ntMgr.names().map((n,i)=>({name:n,score:0,color:TEAM
 /* ============================================================
    SUPABASE REALTIME — SAWIT RECALL MULTI-DEVICE
 ============================================================ */
-const SB_URL='https://ceeguksohitnqksfksdw.supabase.co';
-const SB_KEY='sb_publishable_9SbG97MjlZNsMUieOfMUPg_dHoih6Rk';
 const sb=window.supabase?.createClient(SB_URL,SB_KEY);
-const rt={active:false,role:null,code:'',pin:'',team:'',chan:null,clockOffset:0,endsAtMs:0,hostIv:null,pollIv:null,lastPhase:null};
+const rt={active:false,role:null,code:'',pin:'',team:'',chan:null,clockOffset:0,endsAtMs:0,hostIv:null,pollIv:null,lastPhase:null,isPaused:false};
+let wakeLockSentinel=null;
+
+async function reqWakeLock(){
+ if(!('wakeLock' in navigator)||wakeLockSentinel)return;
+ try{wakeLockSentinel=await navigator.wakeLock.request('screen');
+  wakeLockSentinel.addEventListener('release',()=>{wakeLockSentinel=null});
+ }catch(e){}}
+async function relWakeLock(){
+ if(!wakeLockSentinel)return;
+ try{await wakeLockSentinel.release()}catch(e){}
+ wakeLockSentinel=null}
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&rt.active&&(sw.phase==='mem'||sw.phase==='recall'))reqWakeLock()});
+window.addEventListener('beforeunload',e=>{
+ if(rt.active&&rt.role==='team'&&(sw.phase==='mem'||sw.phase==='recall')){e.preventDefault();e.returnValue=''}});
+window.addEventListener('offline',()=>{if(rt.active)pSetConn('err','Offline')});
+window.addEventListener('online',()=>{if(rt.active){pSetConn('warn','Menyambung…');rtPollTeam()}});
+
+async function rpcWithRetry(fnName,params,maxRetries=4){
+ if(!sb)return{error:new Error('Offline')};
+ let lastErr=null;
+ for(let attempt=0;attempt<=maxRetries;attempt++){
+  try{
+   if(attempt>0)pSetConn('warn',`Retry (${attempt}/${maxRetries})…`);
+   const res=await sb.rpc(fnName,params);
+   if(!res.error){if(rt.active)pSetConn('ok','Realtime');return res}
+   lastErr=res.error;
+   if(/PIN|not found|permission/i.test(String(lastErr.message||'')))return res;
+  }catch(e){lastErr=e}
+  if(attempt<maxRetries)await new Promise(r=>setTimeout(r,1000*Math.pow(2,attempt)));
+ }
+ if(rt.active)pSetConn('err','Gagal sinkron');
+ return{error:lastErr}}
 
 async function rtSyncClock(){
  if(!sb)return;
@@ -1601,7 +1642,9 @@ function rtLeave(){
  if(rt.chan&&sb){sb.removeChannel(rt.chan);rt.chan=null}
  clearInterval(rt.hostIv);rt.hostIv=null;
  clearInterval(rt.pollIv);rt.pollIv=null;
- rt.active=false;rt.role=null;rt.endsAtMs=0;rt.lastPhase=null;
+ rt.active=false;rt.role=null;rt.endsAtMs=0;rt.lastPhase=null;rt.isPaused=false;
+ $('#swPauseBanner').hidden=true;
+ relWakeLock();
  $('#pConnPill').hidden=true;
  $('#swMemDone').hidden=false}
 
@@ -1621,7 +1664,7 @@ async function rtLoadHostRows(){
  if(!data.length){box.innerHTML='<p class="hint">Belum ada tim yang bergabung. Bagikan link atau kode room ke device peserta.</p>';return}
  box.innerHTML=data.map((s,i)=>`<div class="rrow">
   <span class="pos">${i+1}.</span>
-  <span class="nm">${s.team_name} <small style="color:var(--mut)">(${s.is_submitted?'SUBMITTED':`mengisi ${s.filled_count}/50`})</small></span>
+  <span class="nm">${esc(s.team_name)} <small style="color:var(--mut)">(${s.is_submitted?'SUBMITTED':`mengisi ${s.filled_count}/50`})</small></span>
   <span class="sc">${s.score}/50</span>
   <span class="ts">${s.submitted_at?new Date(s.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
  </div>`).join('')}
@@ -1674,32 +1717,47 @@ function rtCalcLeft(){
 
 function rtHandleTeamPhase(room,sub=null){
  if(!room||!rt.active)return;
+ const paused=!!room.is_paused;
+ const pausedRem=Number(room.paused_remaining_sec||0);
  rt.endsAtMs=room.phase_ends_at?new Date(room.phase_ends_at).getTime():0;
+ $('#swPauseBanner').hidden=!paused;
  if(room.phase===rt.lastPhase){
-  if(rt.endsAtMs&&(sw.phase==='mem'||sw.phase==='recall')){
-   sw.left=rtCalcLeft();
+  if(sw.phase==='mem'||sw.phase==='recall'){
    const clk=sw.phase==='mem'?$('#swMemClock'):$('#swRecallClock');
-   clk.textContent=mmss(sw.left);clk.classList.toggle('low',sw.left<=30);
+   if(paused){
+    clearInterval(sw.timerIv);sw.timerIv=null;
+    sw.left=pausedRem;clk.textContent=mmss(sw.left);clk.classList.toggle('low',sw.left<=30);
+    if(!rt.isPaused)toast('Timer dijeda oleh panitia');
+   }else{
+    if(rt.endsAtMs){sw.left=rtCalcLeft();clk.textContent=mmss(sw.left);clk.classList.toggle('low',sw.left<=30)}
+    if(rt.isPaused){
+     toast('Timer dilanjutkan!','ok');
+     swResumeTimer(clk,sw.phase==='mem'?()=>{toast('Waktu hafal habis — lanjut ke Recall');swStartRecall()}:swTimeUpFinalize);
+    }
+   }
   }
+  rt.isPaused=paused;
   return;
  }
+ rt.isPaused=paused;
  rt.lastPhase=room.phase;
  if(room.phase==='lobby'){
   clearInterval(sw.timerIv);sw.timerIv=null;
-  $('#lbOv').hidden=true;clearSwRecovery();
+  $('#lbOv').hidden=true;clearSwRecovery();relWakeLock();
   sw.slots=Array(50).fill(null);sw.round=0;sw.roundScores=[0,0,0,0,0];sw.phase='lobby';
   showSw('swTeamLobby');
   toast('Room direset ke Lobby oleh Panitia');
   return;
  }
  if(room.phase==='mem'){
-  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;
+  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;reqWakeLock();
   buildSwImages(()=>{
    sw.teams=[rt.team];sw.idx=0;sw.results=[];
    $('#swMemDone').hidden=true;FX.bell();swBeginTeam();
-   if(rt.endsAtMs){sw.left=rtCalcLeft();$('#swMemClock').textContent=mmss(sw.left)}});
+   if(paused){clearInterval(sw.timerIv);sw.timerIv=null;sw.left=pausedRem;$('#swMemClock').textContent=mmss(sw.left)}
+   else if(rt.endsAtMs){sw.left=rtCalcLeft();$('#swMemClock').textContent=mmss(sw.left)}});
  }else if(room.phase==='recall'){
-  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;
+  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;reqWakeLock();
   buildSwImages(()=>{
    if(!sw.teams.length){sw.teams=[rt.team];sw.idx=0;sw.results=[]}
    if(sub&&sub.is_submitted){
@@ -1719,9 +1777,10 @@ function rtHandleTeamPhase(room,sub=null){
     sw.pool=shuffle([...Array(50).keys()]);restored=true;toast('Progres Recall dipulihkan dari server','ok');
    }
    FX.bell();swStartRecall(restored);
-   if(rt.endsAtMs){sw.left=rtCalcLeft();$('#swRecallClock').textContent=mmss(sw.left)}});
+   if(paused){clearInterval(sw.timerIv);sw.timerIv=null;sw.left=pausedRem;$('#swRecallClock').textContent=mmss(sw.left)}
+   else if(rt.endsAtMs){sw.left=rtCalcLeft();$('#swRecallClock').textContent=mmss(sw.left)}});
  }else if(room.phase==='done'){
-  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;
+  clearInterval(sw.timerIv);sw.timerIv=null;$('#lbOv').hidden=true;relWakeLock();
   if(sw.phase==='recall'||sw.phase==='board'){
    for(let r=0;r<5;r++){const lo=r*10;sw.roundScores[r]=sw.slots.slice(lo,lo+10).reduce((s,id,k)=>s+(id===lo+k?1:0),0)}
    finalizeSw();
@@ -1877,8 +1936,8 @@ async function loadPortalTeams(code){
  $('#pPortalHint').textContent='Klik nama tim kamu untuk masuk ke ruang tunggu:';
  $('#pTeamList').innerHTML=teams.map(t=>`
   <button class="btn" style="justify-content:flex-start;background:var(--card);color:var(--ink)" data-pteam="${encodeURIComponent(t.team_name)}">
-   <span class="dot" style="display:inline-block;width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--ink);background:${t.team_color||'#3A5BFF'}"></span>
-   <span style="flex:1;text-align:left">${t.team_name}</span>
+   <span class="dot" style="display:inline-block;width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--ink);background:${esc(t.team_color||'#3A5BFF')}"></span>
+   <span style="flex:1;text-align:left">${esc(t.team_name)}</span>
    <span style="font-size:.8rem;color:var(--mut)">${t.is_joined?'Terhubung':'Masuk →'}</span>
   </button>`).join('');
  $('#pTeamList').querySelectorAll('[data-pteam]').forEach(b=>b.onclick=()=>rtJoinTeam(code,decodeURIComponent(b.dataset.pteam)))}
@@ -1895,7 +1954,10 @@ function rtSyncProgress(cnt){
 
 async function rtSubmitFinal(score){
  if(!sb)return;
- await sb.rpc('submit_botb_recall',{p_room_code:rt.code,p_team_name:rt.team,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:score});
+ pSetConn('warn','Menyimpan…');
+ const{error}=await rpcWithRetry('submit_botb_recall',{p_room_code:rt.code,p_team_name:rt.team,p_slots:sw.slots,p_filled_count:sw.slots.filter(v=>v!==null).length,p_score:score},4);
+ if(error){toast('Gagal mengirim ke server — cek koneksi lalu muat ulang','no');return}
+ relWakeLock();
  toast('Jawaban berhasil dikirim ke server panitia!','ok')}
 
 async function syncRoundToAdmin(roundKey,teams){
@@ -1927,8 +1989,9 @@ async function loadTeamsToSetup(code,sel,min,max){
  if(room){show('v-recall');showSw('swSetup');loadPortalTeams(room);return}
 })();
 
-/* render awal manajer foto */
+/* render awal manajer foto & registrasi PWA Service Worker */
 renderSwPhotos();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body>
 </html>

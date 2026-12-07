@@ -1,0 +1,19 @@
+{
+  "name": "BOTB26 — Battle of the Brain",
+  "short_name": "BOTB26",
+  "description": "Aplikasi kompetisi interaktif Battle of the Brain (MPM, Sawit Recall, Number Track).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF3FF",
+  "theme_color": "#FFC933",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

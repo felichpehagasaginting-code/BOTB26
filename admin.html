@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BOTB Admin Dashboard</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#FFC933">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/shared.js"></script>
 <style>
 :root{--bg:#EEF3FF;--ink:#14213D;--card:#fff;--blue:#3A5BFF;--yel:#FFC933;--org:#FF7A3D;--grn:#22C58B;--pink:#FF5D8F;--mut:#55627F;--ok:#0E9A67;--no:#E0345F;box-sizing:border-box}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0F1530;--ink:#E8ECFF;--card:#1B2350;--mut:#A9B4DA}}
@@ -39,6 +42,10 @@ main{max-width:1040px;margin:0 auto;padding:1.2rem;display:grid;gap:1rem}
 input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:12px;padding:.48em .8em;background:var(--bg);color:var(--ink);min-width:0}
 .pill{background:var(--bg);border:3px solid var(--ink);border-radius:99px;padding:.1rem .9rem;font-weight:800;font-family:'Baloo 2',sans-serif;display:inline-flex;align-items:center;gap:.4rem}
 .pill.live{background:var(--grn);color:#14213D}
+.pill.paused{background:var(--yel);color:#14213D}
+.dur-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0 .2rem;font-size:.86rem;font-weight:800;color:var(--mut)}
+.dur-bar label{display:inline-flex;align-items:center;gap:.35rem}
+.dur-bar input{width:64px;padding:.22em .45em;font-size:.88rem;text-align:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
 @media(max-width:820px){.grid2{grid-template-columns:1fr}}
 .tlist{display:grid;gap:.5rem;margin-top:.8rem}
@@ -180,8 +187,8 @@ body.proj-mode #dClock{font-size:1.4rem}
     <p class="hint">Kelola room, daftar tim peserta, dan kendali Sawit Recall secara real-time.</p>
     <label for="inCode">Kode Room</label>
     <input id="inCode" value="BOTB26" maxlength="16" placeholder="Mis. BOTB26">
-    <label for="inPin">PIN Panitia</label>
-    <input id="inPin" type="password" value="2026" maxlength="12" placeholder="Masukkan PIN">
+    <label for="inPin">Password / PIN Panitia</label>
+    <input id="inPin" type="password" value="" maxlength="24" placeholder="Masukkan password admin" autocomplete="current-password">
     <div class="row">
       <button class="btn b2" id="btnLogin" style="width:100%"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> Buka / Buat Room</button>
     </div>
@@ -199,6 +206,7 @@ body.proj-mode #dClock{font-size:1.4rem}
           <h2><svg class="ic" aria-hidden="true"><use href="#i-palm"></use></svg> Kontrol Sawit Recall — <span id="dCode">BOTB26</span></h2>
           <span class="pill live" id="dPhase">LOBBY</span>
           <span class="pill" id="dClock">--:--</span>
+          <button class="btn mini no-print" id="btnPause" title="Jeda atau lanjutkan timer" disabled>Jeda</button>
           <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke target room">+1 mnt</button>
           <button class="btn mini b3 no-print" id="btnProjector" title="Mode Proyektor Klasemen">Layar Proyektor</button>
         </div>
@@ -208,10 +216,15 @@ body.proj-mode #dClock{font-size:1.4rem}
           <button class="btn mini scope-btn" id="scopeAll" data-scope="all">Semua Room (<span id="sRoomCount">1</span>)</button>
           <span class="hint" id="scopeHint" style="margin:0 0 0 auto">Mengontrol room aktif saja.</span>
         </div>
+        <div class="dur-bar no-print no-proj">
+          <span>Durasi Fase:</span>
+          <label>Hafal <input id="durMem" type="number" min="1" max="120" value="25"> mnt</label>
+          <label>Recall <input id="durRec" type="number" min="1" max="120" value="15"> mnt</label>
+        </div>
         <p class="hint no-proj">Langkah panitia: 1) Daftarkan tim → 2) Mulai Fase Hafal → 3) Lanjut Recall → 4) Akhiri Babak.</p>
         <div class="row no-print no-proj">
-          <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> 1. Mulai Fase Hafal (25 mnt)</button>
-          <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> 2. Lanjut Recall (15 mnt)</button>
+          <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> <span id="lblMem">1. Mulai Fase Hafal (25 mnt)</span></button>
+          <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> <span id="lblRec">2. Lanjut Recall (15 mnt)</span></button>
           <button class="btn b3" id="btnEnd">3. Akhiri Babak</button>
           <button class="btn danger" id="btnReset">Reset ke Lobby</button>
         </div>
@@ -221,6 +234,7 @@ body.proj-mode #dClock{font-size:1.4rem}
         <div class="bar">
           <h3>Daftar Room Paralel (PIN Sama · <span id="mRoomCount">0</span>)</h3>
           <div class="row" style="margin:0">
+            <button class="btn mini b2" id="btnNewRoom">+ Room Baru</button>
             <button class="btn mini b3" id="btnGen15Rooms">+ Buat 15 Room (ROOM-01..15)</button>
             <button class="btn mini" id="btnRefreshRooms">Muat Ulang</button>
             <button class="btn mini" id="btnToggleRooms">Tampilkan</button>
@@ -284,7 +298,12 @@ body.proj-mode #dClock{font-size:1.4rem}
       <div class="panel">
         <div class="bar">
           <h3>Rekap Lintas Babak (MPM, Sawit Recall, Number Track)</h3>
-          <button class="btn mini no-print" id="btnRefreshAll">Muat Ulang</button>
+          <div class="row no-print" style="margin:0">
+            <button class="btn mini" id="btnAllCopy"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Salin</button>
+            <button class="btn mini" id="btnAllCsv"><svg class="ic" aria-hidden="true"><use href="#i-dl"></use></svg> CSV</button>
+            <button class="btn mini" id="btnAllPrint"><svg class="ic" aria-hidden="true"><use href="#i-print"></use></svg> Cetak</button>
+            <button class="btn mini" id="btnRefreshAll">Muat Ulang</button>
+          </div>
         </div>
         <p class="hint">Skor akhir dari Babak 2 (MPM), Babak 4 (Sawit Recall), dan Babak 5 (Number Track) terakumulasi otomatis di sini.</p>
         <div id="allRoundsList" class="tlist"></div>
@@ -357,6 +376,17 @@ body.proj-mode #dClock{font-size:1.4rem}
     </div>
   </div>
 </div>
+<div id="newRoomModal" class="modal" hidden>
+  <div class="mbox">
+    <h3>Buat Room Baru</h3>
+    <p class="hint">Room akan dibuat dengan password admin yang sama dan langsung dibuka.</p>
+    <input id="inNewRoomCode" maxlength="16" placeholder="Mis. ROOM-16 atau FINAL" style="width:100%;margin:.4rem 0">
+    <div class="row" style="justify-content:center">
+      <button class="btn mini" id="nrCancel">Batal</button>
+      <button class="btn b2 mini" id="nrCreate">Buat &amp; Buka</button>
+    </div>
+  </div>
+</div>
 <div id="helpModal" class="modal" hidden>
   <div class="mbox wide">
     <div class="bar" style="margin-bottom:.5rem">
@@ -373,12 +403,11 @@ body.proj-mode #dClock{font-size:1.4rem}
 </div>
 
 <script>
-const SB_URL='https://ceeguksohitnqksfksdw.supabase.co';
-const SB_KEY='sb_publishable_9SbG97MjlZNsMUieOfMUPg_dHoih6Rk';
-const COLORS=['#FF5D8F','#3A5BFF','#22C58B','#FF7A3D','#8F5DFF','#00B8D9'];
+const {SB_URL,SB_KEY,COLORS,TBS_IMGS,esc}=window.BOTB_SHARED;
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s);
 const mmss=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s%60)).padStart(2,'0');
+const isRpcMissing=err=>err&&(err.code==='PGRST202'||/function .* does not exist|Could not find the function/i.test(String(err.message||'')));
 
 const _redMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function revealPanel(el){if(!el)return;el.classList.remove('anim-in');void el.offsetWidth;el.classList.add('anim-in')}
@@ -395,7 +424,7 @@ function syncTheme(){const d=isDark();$('#icMoon').hidden=!d;$('#icSun').hidden=
 syncTheme();
 $('#btnTheme').onclick=()=>{document.documentElement.dataset.theme=isDark()?'light':'dark';syncTheme()};
 
-const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,pollIv:null,rows:[],grid:false,rooms:[],scope:'single',roomsExpanded:null};
+const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,pollIv:null,rows:[],grid:false,rooms:[],allRounds:[],scope:'single',roomsExpanded:null,phase:'lobby',isPaused:false,pausedRem:0};
 let modalCancel=null,refT=null;
 
 function setConn(kind,txt){const p=$('#connPill');p.className='conn'+(kind==='ok'?'':' '+kind);p.querySelector('span').textContent=txt}
@@ -413,9 +442,18 @@ async function syncClock(){
   if(data)state.offset=new Date(data).getTime()-((t0+Date.now())/2)}catch(e){}}
 
 function updateHeader(room){
- $('#dPhase').textContent=room.phase.toUpperCase();
+ state.phase=room.phase||'lobby';
+ state.isPaused=!!room.is_paused;
+ state.pausedRem=Number(room.paused_remaining_sec||0);
+ const pill=$('#dPhase');
+ pill.textContent=state.isPaused?`PAUSED (${state.phase.toUpperCase()})`:state.phase.toUpperCase();
+ pill.className='pill '+(state.isPaused?'paused':'live');
+ const pb=$('#btnPause');
+ pb.disabled=!(state.phase==='mem'||state.phase==='recall');
+ pb.textContent=state.isPaused?'Lanjutkan':'Jeda';
  state.endsAt=room.phase_ends_at?new Date(room.phase_ends_at).getTime():0;
  clearInterval(state.iv);
+ if(state.isPaused){$('#dClock').textContent=mmss(state.pausedRem);return}
  const tick=()=>{
   if(!state.endsAt){$('#dClock').textContent='--:--';return}
   $('#dClock').textContent=mmss(Math.max(0,Math.ceil((state.endsAt-(Date.now()+state.offset))/1000)))};
@@ -439,8 +477,8 @@ function renderLiveRows(){
  live.innerHTML=filtered.map((r,i)=>`
   <div class="titem">
    <span class="sc" style="width:1.6rem">${i+1}.</span>
-   <span class="dot" style="background:${r.team_color||'#3A5BFF'}"></span>
-   <span class="nm">${r.team_name} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`} · ${timeAgo(r.updated_at)})</small></span>
+   <span class="dot" style="background:${esc(r.team_color||'#3A5BFF')}"></span>
+   <span class="nm">${esc(r.team_name)} <small style="color:var(--mut)">(${r.is_submitted?'SUBMITTED':`R${r.current_round||1}/5 · isi ${r.filled_count}/50`} · ${timeAgo(r.updated_at)})</small></span>
    <span class="sc">${r.score}/50</span>
    <span class="ts">${r.submitted_at?new Date(r.submitted_at).toLocaleTimeString('id-ID',{hour12:false}):'—'}</span>
    <button class="btn mini no-proj" data-detail="${encodeURIComponent(r.team_name)}">Lihat Hasil</button>
@@ -465,12 +503,12 @@ async function loadTeams(){
  }
  reg.innerHTML=state.rows.map(r=>`
   <div class="titem">
-   <span class="dot" style="background:${r.team_color||'#3A5BFF'}"></span>
-   <span class="nm">${r.team_name}</span>
+   <span class="dot" style="background:${esc(r.team_color||'#3A5BFF')}"></span>
+   <span class="nm">${esc(r.team_name)}</span>
    <span class="tag ${r.is_joined?'ok':'wait'}">${r.is_joined?'Siap di Lobby':'Belum Masuk'}</span>
    <button class="btn mini" data-copy="${encodeURIComponent(r.team_name)}">Salin Link</button>
    <button class="btn mini b3" data-qr="${encodeURIComponent(r.team_name)}">QR</button>
-   <button class="btn mini danger" data-del="${encodeURIComponent(r.team_name)}" aria-label="Hapus ${r.team_name}">✕</button>
+   <button class="btn mini danger" data-del="${encodeURIComponent(r.team_name)}" aria-label="Hapus ${esc(r.team_name)}">✕</button>
   </div>`).join('');
  reg.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
   const tn=decodeURIComponent(b.dataset.copy);
@@ -485,7 +523,6 @@ async function loadTeams(){
   if(err)toast(friendlyErr(err),'no');else{toast(tn+' dihapus');loadTeams()}});
  renderLiveRows()}
 
-const TBS_IMGS=['tbs/01.jpeg','tbs/02.jpeg','tbs/03.jpeg','tbs/04.png','tbs/05.jpeg','tbs/06.png','tbs/07.jpeg','tbs/08.jpeg','tbs/09.jpeg','tbs/10.jpeg','tbs/11.jpeg','tbs/12.jpeg','tbs/13.jpeg','tbs/14.png','tbs/15.jpeg','tbs/16.jpeg','tbs/17.jpeg','tbs/18.jpeg','tbs/19.png','tbs/20.jpeg','tbs/21.jpeg','tbs/22.jpeg','tbs/23.jpeg','tbs/24.jpeg','tbs/25.png','tbs/26.jpeg','tbs/27.jpeg','tbs/28.jpeg','tbs/29.jpeg','tbs/30.png','tbs/31.png','tbs/32.jpeg','tbs/33.jpeg','tbs/34.jpeg','tbs/35.jpeg','tbs/36.png','tbs/37.jpeg','tbs/38.jpeg','tbs/39.jpeg','tbs/40.jpeg','tbs/41.jpeg','tbs/42.png','tbs/43.jpeg','tbs/44.jpeg','tbs/45.jpeg','tbs/46.jpeg','tbs/47.png','tbs/48.jpeg','tbs/49.jpeg','tbs/50.jpeg'];
 async function showTeamDetail(teamName){
  $('#dtTitle').textContent=`Memuat hasil ${teamName}…`;$('#dtBody').innerHTML='<p class="hint">Mengambil data 50 slot dari server…</p>';
  openModal($('#detailModal'));
@@ -517,7 +554,7 @@ async function showTeamDetail(teamName){
     <button class="btn mini" data-flt="ok">Benar (${okCnt})</button>
    </div>
   </div>
-  <div class="cmp-head"><div>Jawaban ${r.team_name}</div><div>Status Indikator</div><div>Urutan Benar (Docs)</div></div>
+  <div class="cmp-head"><div>Jawaban ${esc(r.team_name)}</div><div>Status Indikator</div><div>Urutan Benar (Docs)</div></div>
   <div class="cmp-list" id="dtCompareList"></div>`;
  const renderCompare=(flt='all')=>{
   const list=$('#dtCompareList');
@@ -532,7 +569,7 @@ async function showTeamDetail(teamName){
    return `<div class="cmp-row ${st}" id="cmp-row-${i}">
     <div class="cmp-cell">
      ${got!==null
-      ?`<button class="cmp-thumb" data-zoom-src="${TBS_IMGS[got]||''}" data-zoom-lbl="Jawaban ${r.team_name} Slot #${i+1} (Gambar #${got+1})" aria-label="Perbesar jawaban slot ${i+1}"><img src="${TBS_IMGS[got]||''}" alt=""></button>
+      ?`<button class="cmp-thumb" data-zoom-src="${TBS_IMGS[got]||''}" data-zoom-lbl="Jawaban ${esc(r.team_name)} Slot #${i+1} (Gambar #${got+1})" aria-label="Perbesar jawaban slot ${i+1}"><img src="${TBS_IMGS[got]||''}" alt=""></button>
         <div class="cmp-meta"><b>Slot #${i+1}</b><span>Gambar #${got+1}</span></div>`
       :`<div class="cmp-thumb" style="cursor:default"><span class="hint" style="margin:0">—</span></div>
         <div class="cmp-meta"><b>Slot #${i+1}</b><span class="hint" style="margin:0">Kosong</span></div>`}
@@ -593,11 +630,15 @@ function syncRoomsVisibility(){
  $('#btnToggleRooms').textContent=exp?'Sembunyikan':'Tampilkan'}
 
 async function loadAllRooms(){
- const[{data:rooms},{data:subs}]=await Promise.all([
-  sb.from('botb_rooms').select('*').eq('host_pin',state.pin).order('code'),
-  sb.from('botb_submissions').select('room_code,is_joined,is_submitted,score').eq('is_active',true)
- ]);
- state.rooms=rooms||[];
+ let rooms=[];
+ const rpcRes=await sb.rpc('admin_list_rooms',{p_pin:state.pin});
+ if(!rpcRes.error){rooms=rpcRes.data||[]}
+ else if(isRpcMissing(rpcRes.error)){
+  const fb=await sb.from('botb_rooms').select('code,phase,phase_ends_at').eq('host_pin',state.pin).order('code');
+  rooms=fb.data||[];
+ }
+ const{data:subs}=await sb.from('botb_submissions').select('room_code,is_joined,is_submitted,score').eq('is_active',true);
+ state.rooms=rooms;
  $('#sRoomCount').textContent=state.rooms.length;
  $('#mRoomCount').textContent=state.rooms.length;
  if(state.scope==='all')setScope('all');
@@ -608,16 +649,37 @@ async function loadAllRooms(){
   const rs=(subs||[]).filter(s=>s.room_code===rm.code);
   const joined=rs.filter(s=>s.is_joined).length,done=rs.filter(s=>s.is_submitted).length;
   const active=rm.code===state.code;
+  const phLbl=rm.is_paused?`PAUSED`:String(rm.phase||'lobby').toUpperCase();
   return `<div class="titem${active?' active-room':''}" style="flex-direction:column;align-items:stretch">
-   <div class="bar"><b style="font-size:1.05rem">${rm.code}</b><span class="tag ok">${rm.phase.toUpperCase()}</span></div>
+   <div class="bar"><b style="font-size:1.05rem">${esc(rm.code)}</b><span class="tag ${rm.is_paused?'wait':'ok'}">${esc(phLbl)}</span></div>
    <div class="hint" style="margin:.2rem 0">Tim: <b>${rs.length}</b> · Siap: <b>${joined}</b> · Submit: <b>${done}</b></div>
    <div class="row" style="margin-top:.2rem">
-    <button class="btn mini ${active?'b3':'b2'}" data-openroom="${rm.code}" ${active?'disabled':''}>${active?'Sedang Aktif':'Pilih Room'}</button>
-    <button class="btn mini" data-copyroom="${rm.code}">Salin Link</button>
+    <button class="btn mini ${active?'b3':'b2'}" data-openroom="${encodeURIComponent(rm.code)}" ${active?'disabled':''}>${active?'Sedang Aktif':'Pilih Room'}</button>
+    <button class="btn mini" data-copyroom="${encodeURIComponent(rm.code)}">Salin Link</button>
+    <button class="btn mini danger" data-delroom="${encodeURIComponent(rm.code)}" title="Hapus room ${esc(rm.code)}" aria-label="Hapus room ${esc(rm.code)}">✕</button>
    </div>
   </div>`}).join('');
- box.querySelectorAll('[data-openroom]').forEach(b=>b.onclick=()=>openRoom(b.dataset.openroom,state.pin));
- box.querySelectorAll('[data-copyroom]').forEach(b=>b.onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(b.dataset.copyroom)}`,`Link ${b.dataset.copyroom} disalin`))}
+ box.querySelectorAll('[data-openroom]').forEach(b=>b.onclick=()=>openRoom(decodeURIComponent(b.dataset.openroom),state.pin));
+ box.querySelectorAll('[data-copyroom]').forEach(b=>b.onclick=()=>{
+  const rc=decodeURIComponent(b.dataset.copyroom);
+  copyTxt(`${location.origin}/?room=${encodeURIComponent(rc)}`,`Link ${rc} disalin`)});
+ box.querySelectorAll('[data-delroom]').forEach(b=>b.onclick=async()=>{
+  const rc=decodeURIComponent(b.dataset.delroom);
+  if(state.rooms.length<=1){toast('Minimal harus tersisa 1 room aktif','no');return}
+  if(!await confirmModal(`Hapus Room ${rc}?`,`Seluruh data tim dan skor di room ${rc} akan dihapus permanen.`,'Hapus Room'))return;
+  const res=await sb.rpc('admin_delete_room',{p_code:rc,p_pin:state.pin});
+  if(res.error){
+   if(isRpcMissing(res.error)){
+    await sb.from('botb_submissions').delete().eq('room_code',rc);
+    await sb.from('botb_round_results').delete().eq('room_code',rc);
+    const del=await sb.from('botb_rooms').delete().eq('code',rc);
+    if(del.error){toast(friendlyErr(del.error),'no');return}
+   }else{toast(friendlyErr(res.error),'no');return}
+  }
+  toast(`Room ${rc} dihapus`,'ok');
+  const nextRoom=state.rooms.find(r=>r.code!==rc);
+  if(rc===state.code&&nextRoom){await openRoom(nextRoom.code,state.pin)}
+  else{await loadAllRooms()}})}
 
 async function loadAllRounds(){
  const{data:rr}=await sb.from('botb_round_results').select('*').eq('room_code',state.code).order('created_at',{ascending:false});
@@ -630,12 +692,13 @@ async function loadAllRounds(){
   if(map[k][x.round_key]===null)map[k][x.round_key]=x.score;
  });
  const list=Object.values(map).map(t=>({...t,total:(t.mpm||0)+(t.sw||0)+(t.nt||0)})).sort((a,b)=>b.total-a.total);
+ state.allRounds=list;
  if(!list.length){box.innerHTML='<p class="hint">Belum ada data nilai lintas babak.</p>';return}
  box.innerHTML=list.map((t,i)=>`
   <div class="titem">
    <span class="sc" style="width:1.6rem">${i+1}.</span>
-   <span class="dot" style="background:${t.color}"></span>
-   <span class="nm">${t.name}</span>
+   <span class="dot" style="background:${esc(t.color)}"></span>
+   <span class="nm">${esc(t.name)}</span>
    <span class="tag">MPM: ${t.mpm??'—'}</span>
    <span class="tag">Recall: ${t.sw??'—'}</span>
    <span class="tag">Track: ${t.nt??'—'}</span>
@@ -648,13 +711,20 @@ function scheduleRefresh(){
 
 async function openRoom(code,pin){
  await syncClock();setConn('warn','Menghubungkan…');
- const{data:ex}=await sb.from('botb_rooms').select('*').eq('code',code).maybeSingle();
- let room=ex;
- if(!room){
-  const{data,error}=await sb.from('botb_rooms').insert({code,host_pin:pin,phase:'lobby'}).select().single();
-  if(error){setConn('err','Error');toast(friendlyErr(error),'no');return}
-  room=data;
- }else if(room.host_pin!==pin){setConn('err','PIN Salah');toast('PIN panitia salah untuk room '+code,'no');return}
+ let room=null;
+ const rpcRes=await sb.rpc('admin_verify_or_create_room',{p_code:code,p_pin:pin});
+ if(!rpcRes.error&&rpcRes.data){
+  room=rpcRes.data;
+ }else if(isRpcMissing(rpcRes.error)){
+  const{data:ex}=await sb.from('botb_rooms').select('*').eq('code',code).maybeSingle();
+  if(!ex){
+   if(pin!=='itonly'){setConn('err','PIN Salah');toast('Password admin salah','no');return}
+   const{data,error}=await sb.from('botb_rooms').insert({code,host_pin:pin,phase:'lobby'}).select().single();
+   if(error){setConn('err','Error');toast(friendlyErr(error),'no');return}
+   room=data;
+  }else if(ex.host_pin!==pin&&pin!=='itonly'){setConn('err','PIN Salah');toast('Password admin salah untuk room '+code,'no');return}
+  else{room=ex}
+ }else{setConn('err','PIN Salah');toast(friendlyErr(rpcRes.error),'no');return}
  state.code=code;state.pin=pin;
  sessionStorage.setItem('botb_admin',JSON.stringify({code,pin}));
  $('#dCode').textContent=code;$('#tRoomCode').textContent=code;$('#sRoomCode').textContent=code;
@@ -686,7 +756,28 @@ $('#btnToggleRooms').onclick=()=>{
  syncRoomsVisibility()};
 
  $('#btnRefreshAll').onclick=loadAllRounds;
+ $('#btnAllCopy').onclick=()=>{
+  if(!state.allRounds.length){toast('Belum ada data rekap','no');return}
+  const txt=`REKAP LINTAS BABAK (${state.code})\n`+state.allRounds.map((t,i)=>`${i+1}. ${t.name} — MPM: ${t.mpm??'-'} | Recall: ${t.sw??'-'} | Track: ${t.nt??'-'} | Total: ${t.total}`).join('\n');
+  copyTxt(txt,'Rekap lintas babak disalin')};
+ $('#btnAllCsv').onclick=()=>{
+  if(!state.allRounds.length){toast('Belum ada data rekap','no');return}
+  const rows=[['Peringkat','Tim','MPM','Sawit Recall','Number Track','Total'],...state.allRounds.map((t,i)=>[i+1,t.name,t.mpm??'',t.sw??'',t.nt??'',t.total])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`botb-${state.code}-rekap-lintas-babak.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ $('#btnAllPrint').onclick=()=>window.print();
  $('#btnRefreshRooms').onclick=loadAllRooms;
+ $('#btnNewRoom').onclick=()=>{$('#inNewRoomCode').value='';openModal($('#newRoomModal'));setTimeout(()=>$('#inNewRoomCode').focus(),80)};
+ $('#nrCancel').onclick=()=>closeModal($('#newRoomModal'));
+ $('#newRoomModal').onclick=e=>{if(e.target.id==='newRoomModal')closeModal($('#newRoomModal'))};
+ const doCreateRoom=async()=>{
+  const rc=$('#inNewRoomCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+  if(!rc){toast('Isi kode room (huruf/angka)','no');return}
+  closeModal($('#newRoomModal'));
+  await openRoom(rc,state.pin)};
+ $('#nrCreate').onclick=doCreateRoom;
+ $('#inNewRoomCode').onkeydown=e=>{if(e.key==='Enter')doCreateRoom()};
  $('#btnHelp').onclick=()=>openModal($('#helpModal'));
  $('#hlpClose').onclick=()=>closeModal($('#helpModal'));
  $('#helpModal').onclick=e=>{if(e.target.id==='helpModal')closeModal($('#helpModal'))};
@@ -767,9 +858,33 @@ async function setPhase(phase,sec,label){
  if(!done)return;
  toast(state.scope==='all'?`${label} berhasil untuk ${done.length} room`:'Fase diubah ke '+phase.toUpperCase(),'ok')}
 
- $('#btnMem').onclick=()=>setPhase('mem',25*60,'Mulai Fase Hafal');
- $('#btnRec').onclick=()=>setPhase('recall',15*60,'Lanjut Recall');
+function getDurMin(id,def){
+ const v=parseInt($(id)?.value,10);
+ return Number.isFinite(v)&&v>=1&&v<=120?v:def}
+function syncDurLabels(){
+ $('#lblMem').textContent=`1. Mulai Fase Hafal (${getDurMin('#durMem',25)} mnt)`;
+ $('#lblRec').textContent=`2. Lanjut Recall (${getDurMin('#durRec',15)} mnt)`}
+ $('#durMem').oninput=syncDurLabels;
+ $('#durRec').oninput=syncDurLabels;
+
+ $('#btnMem').onclick=()=>setPhase('mem',getDurMin('#durMem',25)*60,'Mulai Fase Hafal');
+ $('#btnRec').onclick=()=>setPhase('recall',getDurMin('#durRec',15)*60,'Lanjut Recall');
  $('#btnEnd').onclick=()=>setPhase('done',0,'Akhiri Babak');
+ $('#btnPause').onclick=async()=>{
+ const targets=getTargetCodes();
+ if(!targets.length){toast('Belum ada room target','no');return}
+ const act=state.isPaused?'Lanjutkan Timer':'Jeda Timer';
+ if(state.scope==='all'&&!await confirmModal(`${act} (${targets.length} Room)?`,`Timer seluruh ${targets.length} room akan diubah status jedanya secara serentak.`,act))return;
+ const results=await Promise.all(targets.map(code=>sb.rpc('admin_pause_resume_room',{p_code:code,p_pin:state.pin}).then(res=>({code,...res}))));
+ const failed=results.find(r=>r.error);
+ if(failed){
+  if(isRpcMissing(failed.error)){toast('Jalankan docs/SUPABASE_MIGRATION.sql di Supabase untuk mengaktifkan Jeda Timer','no');return}
+  toast(friendlyErr(failed.error),'no');return;
+ }
+ const activeRes=results.find(r=>r.code===state.code);
+ if(activeRes?.data)updateHeader(activeRes.data);
+ await loadAllRooms();
+ toast(state.scope==='all'?`${act} diterapkan ke ${targets.length} room`:`${act} berhasil`,'ok')};
  $('#btnAdd1m').onclick=async()=>{
  const targets=getTargetCodes();
  if(!targets.length){toast('Belum ada room target','no');return}
@@ -810,7 +925,7 @@ addEventListener('keydown',e=>{
  }
  if(e.key!=='Escape')return;
  if(!$('#confirmModal').hidden&&modalCancel){modalCancel();return}
- ['#qrModal','#detailModal','#bulkModal','#helpModal'].forEach(id=>{if(!$(id).hidden)closeModal($(id))})});
+ ['#qrModal','#detailModal','#bulkModal','#newRoomModal','#helpModal'].forEach(id=>{if(!$(id).hidden)closeModal($(id))})});
 
 const albState={label:'',scale:1,tx:0,ty:0,drag:false,sx:0,sy:0,prevFocus:null,closeT:null};
 function albApply(){
@@ -851,7 +966,8 @@ $('#albStage').addEventListener('pointerup',()=>{albState.drag=false;$('#albStag
 $('#albStage').addEventListener('pointercancel',()=>{albState.drag=false;$('#albStage').classList.remove('dragging')});
 
 (function autoAuth(){
- try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');if(s?.code&&s?.pin)openRoom(s.code,s.pin)}catch(e){}})();
+ try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');if(s?.code&&s?.pin)openRoom(s.code,s.pin)}catch(e){}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});})();
 </script>
 </body>
 </html>

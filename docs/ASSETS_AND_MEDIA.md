@@ -1,37 +1,36 @@
 # Aset Media, Gambar & Audio (`ASSETS_AND_MEDIA.md`)
 
-Dokumentasi mengenai seluruh aset statis di repository (`tbs/` dan `audio/`) serta cara pemuatannya di aplikasi.
+Dokumentasi mengenai seluruh aset statis di repository (`tbs/`, `audio/`, dan `icon.svg`) serta kebijakan caching di Vercel dan Service Worker.
 
 ---
 
 ## 1. Aset Gambar Sawit Recall (`tbs/`)
 
-Seluruh 50 gambar Tandan Buah Segar (TBS) diekstrak langsung mengikuti urutan XML `r:embed` dari dokumen resmi **`GAMES SAWIT RECALL.docx`** dan disinkronkan identik pada `SW_DEFAULT_TBS` di [`BOTB.html`](../BOTB.html) dan `TBS_IMGS` di [`admin.html`](../admin.html):
+Seluruh 50 gambar Tandan Buah Segar (TBS) diekstrak mengikuti urutan resmi **`GAMES SAWIT RECALL.docx`** dan didefinisikan satu kali di [`shared.js`](../shared.js) (`BOTB_SHARED.TBS_IMGS`), lalu digunakan bersama oleh [`BOTB.html`](../BOTB.html) dan [`admin.html`](../admin.html):
 
-- **Jumlah Resmi**: `50` gambar (`tbs/01.jpeg` hingga `tbs/50.jpeg`).
-- **Daftar Ekstensi Resmi (Index `#1`–`#50`)**:
-  - `.png`: `#04`, `#06`, `#14`, `#19`, `#25`, `#30`, `#31`, `#36`, `#42`, `#47`.
-  - `.jpeg`: seluruh nomor lainnya (`#01`–`#03`, `#05`, `#07`–`#13`, `#15`–`#18`, `#20`–`#24`, `#26`–`#29`, `#32`–`#35`, `#37`–`#41`, `#43`–`#46`, `#48`–`#50`).
-- **Preloading**: `BOTB.html` melakukan *preload* `SW_DEFAULT_TBS` di latar belakang agar tampilan Fase Hafal & Fase Recall responsif.
-- **Catatan Legacy**: Folder `tbs/` masih menyimpan 4 file ekstensi lama (`03.png`, `04.jpeg`, `06.jpeg`, `10.png`) yang tidak lagi dirujuk oleh `SW_DEFAULT_TBS` maupun `TBS_IMGS`.
+- **Jumlah & Format Resmi**: Tepat **50 file WebP** (`tbs/01.webp` hingga `tbs/50.webp`).
+- **Optimasi Ukuran**: Dikonversi dari format awal `.jpeg`/`.png` (`4,06 MB`) ke **WebP** (`quality=82, method=6`) menjadi total **`1,59 MB`** (hemat **60,8%** bandwidth saat puluhan perangkat melakukan preload serentak di Wi-Fi acara).
+- **Preloading & Migrasi Cache**:
+  - `BOTB.html` melakukan *preload* seluruh 50 gambar di layar Lobby.
+  - Apabila browser peserta masih menyimpan array foto lama berformat `.jpeg`/`.png` di `localStorage` (`botb_sw_photos_v1`), aplikasi otomatis membersihkannya agar langsung memuat aset `.webp` terbaru.
 
 ---
 
 ## 2. Mesin Audio (`audio/` & Web Audio API)
 
-- **File Audio Resmi**: [`audio/jawaban-benar.mp3`](../audio/jawaban-benar.mp3) (`30,890 bytes`) diputar oleh fungsi `playVoice()` / `announceCorrect()` setiap kali jawaban benar diumumkan di seluruh babak.
-- **Fallback Sintesis**: Apabila pemutaran file MP3 gagal atau diblokir oleh kebijakan *autoplay* browser, engine `FX` di `BOTB.html` menyediakan efek suara sintesis Web Audio API (beep, bell, klik, menang) dan menampilkan banner visual `.bignote` (`JAWABAN BENAR`).
-- **Unlock Autoplay**: Peserta disarankan menekan tombol **Test Audio** di Lobby Sawit Recall agar konteks audio browser aktif sebelum babak berjalan.
+- **File Audio Resmi**: [`audio/jawaban-benar.mp3`](../audio/jawaban-benar.mp3) (`30,890 bytes`) diputar saat jawaban benar diumumkan di seluruh babak.
+- **Fallback Sintesis**: Apabila pemutaran MP3 gagal atau diblokir kebijakan *autoplay* browser, engine `FX` di `BOTB.html` menyediakan efek suara sintesis Web Audio API (beep, bell, klik, menang) dan menampilkan banner visual `.bignote`.
+- **Unlock Autoplay**: Peserta disarankan menekan tombol **Tes Suara** di Lobby Sawit Recall sebelum babak dimulai.
 
 ---
 
-## 3. Kebijakan Cache (`vercel.json`)
+## 3. Ikon PWA & Kebijakan Cache
 
-Semua file di dalam `/tbs/*` dan `/audio/*` disajikan dengan header:
-
-```text
-Cache-Control: public, max-age=31536000, immutable
-```
+- **Ikon PWA**: [`icon.svg`](../icon.svg) digunakan oleh [`manifest.json`](../manifest.json) untuk ikon *Add to Home Screen*.
+- **Header Cache (`vercel.json`)**:
+  - `/tbs/(.*)` dan `/audio/(.*)` → `Cache-Control: public, max-age=31536000, immutable`
+  - `/sw.js` → `Cache-Control: no-cache, no-store, must-revalidate`
+- **Service Worker (`sw.js`)**: Menyimpan aset `/tbs/*.webp` dan `/audio/*` di `botb26-static-v1` (*Cache-First*) sehingga pemuatan ulang halaman berlangsung instan.
 
 > [!TIP]
-> Karena header bersifat `immutable` selama 1 tahun, jika di masa mendatang ada penggantian isi file gambar/audio dengan nama file yang sama, ubah nama file atau tambahkan query parameter versi (mis. `?v=2`) pada array di `BOTB.html` dan `admin.html`.
+> Jika pada penyelenggaraan BOTB berikutnya isi gambar di `tbs/` diganti dengan nama file yang sama, naikkan nama cache di `sw.js` (mis. `botb26-static-v2`) atau tambahkan query parameter versi (mis. `?v=2`) pada `TBS_IMGS` di `shared.js`.

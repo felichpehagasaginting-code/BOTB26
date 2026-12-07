@@ -14,7 +14,7 @@ Aplikasi dibangun tanpa *build step* (Vanilla HTML, CSS, dan JavaScript ES6+) ag
   - **Lightbox Gambar (`#imgLb`)**: Mendukung zoom `1×`–`4×`, *pointer drag pan*, navigasi `←`/`→`, dan tombol `🔍` (`.zbtn`) non-destruktif di `#swPool` dan `#swSlots`.
 - **[`admin.html`](../admin.html)**:
   - **Views**: `#loginView` (autentikasi Kode Room + PIN Panitia) dan `#dashView`.
-  - **Tabs (`#dashView`)**: `#tabRoom` (Room Aktif), `#tabMulti` (Semua Room / Multi-Room), dan `#tabAll` (Rekap Lintas Babak).
+  - **Tabs (`#dashView`)**: `#tabRoom` (Kontrol Sawit Recall terpadu dengan *Target Aksi* Room Ini / Semua Room serta panel Daftar Room Paralel) dan `#tabAll` (Rekap Lintas Babak).
   - **Review Jawaban (`#detailModal` + `#adminImgLb`)**: Perbandingan 50 slot *side-by-side* dengan filter status (`Semua`, `Salah`, `Kosong`, `Benar`) dan zoom gambar.
 
 ---

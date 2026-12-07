@@ -15,7 +15,7 @@ Panduan lengkap penggunaan Dashboard Panitia [`admin.html`](../admin.html) (diak
 
 ## 2. Pendaftaran Tim & Distribusi Link
 
-Di tab **Room Aktif (`#tabRoom`)**:
+Di tab **Kontrol Sawit Recall (`#tabRoom`)**:
 - **Tambah Satu Tim**: Ketik nama tim pada input lalu klik **+ Tambah** (atau tekan `Enter`).
 - **Tambah Massal (`+ Banyak Tim`)**: Membuka `#bulkModal` untuk mendaftarkan banyak tim sekaligus (satu nama per baris), dilengkapi tombol preset **Isi 15 Tim (`Tim 1`–`Tim 15`)**.
 - **Distribusi ke Peserta**:
@@ -61,8 +61,8 @@ Klik tombol **Lihat Hasil** pada baris tim (status `SUBMITTED` atau progres berj
 
 ## 5. Multi-Room (15 Room) & Rekap Lintas Babak
 
-- **Tab Semua Room (`#tabMulti`)**:
-  - Tombol **Buat 15 Room (`BOTB1`–`BOTB15`)** untuk membuat 15 room sekaligus dengan 1 tim per room menggunakan PIN yang sama.
-  - Kontrol massal untuk memulai Fase Hafal, Lanjut Recall, atau Akhiri Babak di seluruh room secara serentak.
+- **Kontrol Terpadu & Daftar Room Paralel (`#tabRoom`)**:
+  - Panel **Daftar Room Paralel (PIN Sama)** menyediakan tombol **+ Buat 15 Room (`ROOM-01..15`)** untuk membuat 15 room sekaligus dengan 1 tim per room menggunakan PIN yang sama, serta tombol **Pilih Room** untuk berpindah room aktif langsung di tab yang sama.
+  - Gunakan toggle **Target Aksi (`Room Ini` / `Semua Room`)** pada panel kontrol utama untuk menjalankan Fase Hafal, Lanjut Recall, `+1 mnt`, Akhiri Babak, atau Reset ke Lobby ke satu room maupun seluruh room secara serentak.
 - **Tab Rekap Lintas Babak (`#tabAll`)**:
   - Mengakumulasikan skor dari **Babak 2 (MPM)**, **Babak 4 (Sawit Recall)**, dan **Babak 5 (Number Track)** per tim secara otomatis.

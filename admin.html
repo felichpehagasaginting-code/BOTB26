@@ -52,6 +52,11 @@ input{font:800 1rem Nunito,sans-serif;border:3px solid var(--ink);border-radius:
 .tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.2rem}
 .tab-btn{opacity:.7}
 .tab-btn.active{opacity:1;background:var(--blue);color:#fff}
+.scope-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.55rem 0 .25rem;padding:.45rem .65rem;border:2px dashed var(--ink);border-radius:12px;background:var(--bg)}
+.scope-bar b{font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.scope-btn{opacity:.72}
+.scope-btn.active{opacity:1;background:var(--blue);color:#fff}
+.titem.active-room{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
 .fbar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:.6rem 0}
 .fbar input{padding:.35em .7em;font-size:.9rem;flex:1;min-width:150px}
 .conn{display:inline-flex;align-items:center;gap:.35rem;border:2px solid var(--ink);border-radius:99px;padding:.1rem .6rem;font:800 .78rem Nunito;background:var(--card)}
@@ -184,8 +189,7 @@ body.proj-mode #dClock{font-size:1.4rem}
 
   <section id="dashView" hidden>
     <div class="tabs no-print no-proj">
-      <button class="btn mini tab-btn active" data-tab="tabRoom">Room Aktif (<span id="tRoomCode">BOTB26</span>)</button>
-      <button class="btn mini tab-btn" data-tab="tabMulti">Semua Room (Multi-Room)</button>
+      <button class="btn mini tab-btn active" data-tab="tabRoom">Kontrol Sawit Recall (<span id="tRoomCode">BOTB26</span>)</button>
       <button class="btn mini tab-btn" data-tab="tabAll">Rekap Lintas Babak</button>
     </div>
 
@@ -195,15 +199,36 @@ body.proj-mode #dClock{font-size:1.4rem}
           <h2><svg class="ic" aria-hidden="true"><use href="#i-palm"></use></svg> Kontrol Sawit Recall — <span id="dCode">BOTB26</span></h2>
           <span class="pill live" id="dPhase">LOBBY</span>
           <span class="pill" id="dClock">--:--</span>
-          <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke semua tim">+1 mnt</button>
+          <button class="btn mini no-print" id="btnAdd1m" title="Tambah 1 menit ke target room">+1 mnt</button>
           <button class="btn mini b3 no-print" id="btnProjector" title="Mode Proyektor Klasemen">Layar Proyektor</button>
+        </div>
+        <div class="scope-bar no-print no-proj">
+          <b>Target Aksi:</b>
+          <button class="btn mini scope-btn active" id="scopeSingle" data-scope="single">Room Ini (<span id="sRoomCode">BOTB26</span>)</button>
+          <button class="btn mini scope-btn" id="scopeAll" data-scope="all">Semua Room (<span id="sRoomCount">1</span>)</button>
+          <span class="hint" id="scopeHint" style="margin:0 0 0 auto">Mengontrol room aktif saja.</span>
         </div>
         <p class="hint no-proj">Langkah panitia: 1) Daftarkan tim → 2) Mulai Fase Hafal → 3) Lanjut Recall → 4) Akhiri Babak.</p>
         <div class="row no-print no-proj">
           <button class="btn b2" id="btnMem"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> 1. Mulai Fase Hafal (25 mnt)</button>
           <button class="btn" id="btnRec"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg> 2. Lanjut Recall (15 mnt)</button>
           <button class="btn b3" id="btnEnd">3. Akhiri Babak</button>
-          <button class="btn danger" id="btnReset">Reset Room ke Lobby</button>
+          <button class="btn danger" id="btnReset">Reset ke Lobby</button>
+        </div>
+      </div>
+
+      <div class="panel no-print no-proj" style="margin-top:1rem">
+        <div class="bar">
+          <h3>Daftar Room Paralel (PIN Sama · <span id="mRoomCount">0</span>)</h3>
+          <div class="row" style="margin:0">
+            <button class="btn mini b3" id="btnGen15Rooms">+ Buat 15 Room (ROOM-01..15)</button>
+            <button class="btn mini" id="btnRefreshRooms">Muat Ulang</button>
+            <button class="btn mini" id="btnToggleRooms">Tampilkan</button>
+          </div>
+        </div>
+        <div id="multiRoomBody" hidden>
+          <p class="hint" style="margin-top:.45rem">Klik <b>Pilih Room</b> untuk memantau tim di room tersebut, atau ubah <b>Target Aksi</b> di atas ke <b>Semua Room</b> untuk kontrol serentak.</p>
+          <div id="multiRoomList" class="tlist grid3" style="margin-top:.6rem"></div>
         </div>
       </div>
 
@@ -252,25 +277,6 @@ body.proj-mode #dClock{font-size:1.4rem}
           </div>
           <div id="liveList" class="tlist"></div>
         </div>
-      </div>
-    </div>
-
-    <div id="tabMulti" hidden>
-      <div class="panel">
-        <div class="bar">
-          <h3>Monitoring Banyak Room (PIN Sama)</h3>
-          <div class="row" style="margin:0">
-            <button class="btn mini b3" id="btnGen15Rooms">+ Buat 15 Room (ROOM-01..15)</button>
-            <button class="btn mini" id="btnRefreshRooms">Muat Ulang</button>
-          </div>
-        </div>
-        <p class="hint">Pantau seluruh room paralel sekaligus atau jalankan kontrol fase massal untuk semua room.</p>
-        <div class="row">
-          <button class="btn mini b2" id="btnAllMem">Mulai Hafal Semua Room</button>
-          <button class="btn mini" id="btnAllRec">Lanjut Recall Semua Room</button>
-          <button class="btn mini b3" id="btnAllEnd">Akhiri Semua Room</button>
-        </div>
-        <div id="multiRoomList" class="tlist grid3" style="margin-top:.9rem"></div>
       </div>
     </div>
 
@@ -358,7 +364,7 @@ body.proj-mode #dClock{font-size:1.4rem}
       <button class="btn mini" id="hlpClose" aria-label="Tutup">✕</button>
     </div>
     <ol style="font-weight:700;padding-left:1.2rem;display:grid;gap:.4rem">
-      <li><b>Siapkan Tim / Room:</b> Tambah tim satu per satu, pakai <b>+ Banyak Tim</b> (bisa langsung 15 tim), atau buka tab <b>Semua Room</b> untuk 15 room paralel.</li>
+      <li><b>Siapkan Tim / Room:</b> Tambah tim satu per satu, pakai <b>+ Banyak Tim</b> (bisa langsung 15 tim), atau buka panel <b>Daftar Room Paralel</b> untuk membuat 15 room sekaligus dan ubah <b>Target Aksi</b> ke <b>Semua Room</b> bila ingin mengontrol semuanya serentak.</li>
       <li><b>Bagikan ke Device Peserta:</b> Klik <b>Salin Link</b> atau tampilkan <b>QR</b> untuk langsung membawa peserta masuk Lobby tanpa setting apa pun.</li>
       <li><b>Kontrol Babak:</b> Pantau status <b>Siap di Lobby</b>, lalu tekan <b>1. Mulai Fase Hafal</b> → <b>2. Lanjut Recall</b> → <b>3. Akhiri Babak</b>. Gunakan <b>+1 mnt</b> bila perlu waktu tambahan.</li>
       <li><b>Cek Hasil &amp; Proyektor:</b> Klik <b>Lihat Hasil</b> untuk melihat rincian 50 slot jawaban tim, atau klik <b>Layar Proyektor</b> untuk tampilan papan klasemen panggung.</li>
@@ -389,7 +395,7 @@ function syncTheme(){const d=isDark();$('#icMoon').hidden=!d;$('#icSun').hidden=
 syncTheme();
 $('#btnTheme').onclick=()=>{document.documentElement.dataset.theme=isDark()?'light':'dark';syncTheme()};
 
-const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,pollIv:null,rows:[],grid:false,rooms:[]};
+const state={code:'',pin:'',chan:null,offset:0,endsAt:0,iv:null,pollIv:null,rows:[],grid:false,rooms:[],scope:'single',roomsExpanded:null};
 let modalCancel=null,refT=null;
 
 function setConn(kind,txt){const p=$('#connPill');p.className='conn'+(kind==='ok'?'':' '+kind);p.querySelector('span').textContent=txt}
@@ -574,28 +580,43 @@ function showQR(team,url){
  $('#liveSearch').oninput=renderLiveRows;
  $('#liveFilter').onchange=renderLiveRows;
 
+function setScope(scope){
+ state.scope=scope==='all'?'all':'single';
+ document.querySelectorAll('.scope-btn').forEach(b=>b.classList.toggle('active',b.dataset.scope===state.scope));
+ $('#scopeHint').textContent=state.scope==='all'
+  ?`Mode Massal: aksi berlaku untuk semua ${state.rooms.length} room.`
+  :'Mengontrol room aktif saja.'}
+
+function syncRoomsVisibility(){
+ const exp=state.roomsExpanded!==null?state.roomsExpanded:state.rooms.length>1;
+ $('#multiRoomBody').hidden=!exp;
+ $('#btnToggleRooms').textContent=exp?'Sembunyikan':'Tampilkan'}
+
 async function loadAllRooms(){
  const[{data:rooms},{data:subs}]=await Promise.all([
   sb.from('botb_rooms').select('*').eq('host_pin',state.pin).order('code'),
   sb.from('botb_submissions').select('room_code,is_joined,is_submitted,score').eq('is_active',true)
  ]);
  state.rooms=rooms||[];
+ $('#sRoomCount').textContent=state.rooms.length;
+ $('#mRoomCount').textContent=state.rooms.length;
+ if(state.scope==='all')setScope('all');
+ syncRoomsVisibility();
  const box=$('#multiRoomList');
  if(!state.rooms.length){box.innerHTML='<p class="hint">Belum ada room untuk PIN ini.</p>';return}
  box.innerHTML=state.rooms.map(rm=>{
   const rs=(subs||[]).filter(s=>s.room_code===rm.code);
   const joined=rs.filter(s=>s.is_joined).length,done=rs.filter(s=>s.is_submitted).length;
-  return `<div class="titem" style="flex-direction:column;align-items:stretch">
+  const active=rm.code===state.code;
+  return `<div class="titem${active?' active-room':''}" style="flex-direction:column;align-items:stretch">
    <div class="bar"><b style="font-size:1.05rem">${rm.code}</b><span class="tag ok">${rm.phase.toUpperCase()}</span></div>
    <div class="hint" style="margin:.2rem 0">Tim: <b>${rs.length}</b> · Siap: <b>${joined}</b> · Submit: <b>${done}</b></div>
    <div class="row" style="margin-top:.2rem">
-    <button class="btn mini b2" data-openroom="${rm.code}">Kelola Room</button>
+    <button class="btn mini ${active?'b3':'b2'}" data-openroom="${rm.code}" ${active?'disabled':''}>${active?'Sedang Aktif':'Pilih Room'}</button>
     <button class="btn mini" data-copyroom="${rm.code}">Salin Link</button>
    </div>
   </div>`}).join('');
- box.querySelectorAll('[data-openroom]').forEach(b=>b.onclick=()=>{
-  openRoom(b.dataset.openroom,state.pin);
-  document.querySelector('[data-tab="tabRoom"]').click()});
+ box.querySelectorAll('[data-openroom]').forEach(b=>b.onclick=()=>openRoom(b.dataset.openroom,state.pin));
  box.querySelectorAll('[data-copyroom]').forEach(b=>b.onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(b.dataset.copyroom)}`,`Link ${b.dataset.copyroom} disalin`))}
 
 async function loadAllRounds(){
@@ -636,7 +657,7 @@ async function openRoom(code,pin){
  }else if(room.host_pin!==pin){setConn('err','PIN Salah');toast('PIN panitia salah untuk room '+code,'no');return}
  state.code=code;state.pin=pin;
  sessionStorage.setItem('botb_admin',JSON.stringify({code,pin}));
- $('#dCode').textContent=code;$('#tRoomCode').textContent=code;
+ $('#dCode').textContent=code;$('#tRoomCode').textContent=code;$('#sRoomCode').textContent=code;
  document.querySelectorAll('header a[href*="view="]').forEach(a=>{
   const u=new URL(a.href);u.searchParams.set('room',code);a.href=u.pathname+u.search});
  $('#loginView').hidden=true;$('#dashView').hidden=false;revealPanel($('#dashView'));$('#btnLogout').hidden=false;
@@ -648,15 +669,21 @@ async function openRoom(code,pin){
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'botb_round_results',filter:`room_code=eq.${code}`},()=>{if(!$('#tabAll').hidden)loadAllRounds()})
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>updateHeader(p.new))
   .subscribe(st=>setConn(st==='SUBSCRIBED'?'ok':'warn',st==='SUBSCRIBED'?'Realtime':'Menyambung'));
- state.pollIv=setInterval(()=>{if(!$('#dashView').hidden){loadTeams();if(!$('#tabMulti').hidden)loadAllRooms()}},5000);
+ state.pollIv=setInterval(()=>{if(!$('#dashView').hidden){loadTeams();if(!$('#tabRoom').hidden)loadAllRooms()}},5000);
  toast('Dashboard Admin aktif: '+code,'ok')}
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
  b.classList.add('active');
- ['tabRoom','tabMulti','tabAll'].forEach(id=>{const el=$('#'+id);el.hidden=id!==b.dataset.tab;if(id===b.dataset.tab)revealPanel(el)});
- if(b.dataset.tab==='tabMulti')loadAllRooms();
+ ['tabRoom','tabAll'].forEach(id=>{const el=$('#'+id);el.hidden=id!==b.dataset.tab;if(id===b.dataset.tab)revealPanel(el)});
+ if(b.dataset.tab==='tabRoom')loadAllRooms();
  if(b.dataset.tab==='tabAll')loadAllRounds()});
+
+document.querySelectorAll('.scope-btn').forEach(b=>b.onclick=()=>setScope(b.dataset.scope));
+$('#btnToggleRooms').onclick=()=>{
+ const cur=!$('#multiRoomBody').hidden;
+ state.roomsExpanded=!cur;
+ syncRoomsVisibility()};
 
  $('#btnRefreshAll').onclick=loadAllRounds;
  $('#btnRefreshRooms').onclick=loadAllRooms;
@@ -688,18 +715,8 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   await sb.rpc('admin_register_team',{p_code:rc,p_pin:state.pin,p_team_name:`Tim ${i}`,p_team_color:COLORS[(i-1)%COLORS.length]});
  }
  $('#btnGen15Rooms').disabled=false;
+ state.roomsExpanded=true;
  await loadAllRooms();toast('15 Room siap digunakan!','ok')};
-
-async function massPhase(phase,sec,label){
- if(!state.rooms.length){toast('Belum ada room','no');return}
- if(!await confirmModal(`${label}?`,`Aksi ini akan mengubah fase seluruh ${state.rooms.length} room secara serentak.`,label))return;
- for(const rm of state.rooms){
-  await sb.rpc('start_botb_phase',{p_code:rm.code,p_pin:state.pin,p_phase:phase,p_duration_sec:sec});
- }
- await loadAllRooms();toast(`${label} berhasil untuk ${state.rooms.length} room`,'ok')}
- $('#btnAllMem').onclick=()=>massPhase('mem',25*60,'Mulai Hafal Semua Room');
- $('#btnAllRec').onclick=()=>massPhase('recall',15*60,'Lanjut Recall Semua Room');
- $('#btnAllEnd').onclick=()=>massPhase('done',0,'Akhiri Semua Room');
 
  $('#btnLogin').onclick=()=>{
  const code=($('#inCode').value.trim()||'BOTB26').toUpperCase(),pin=$('#inPin').value.trim();
@@ -724,23 +741,53 @@ async function addTeam(){
  $('#btnAddTeam').onclick=addTeam;
  $('#inTeam').onkeydown=e=>{if(e.key==='Enter')addTeam()};
 
-async function setPhase(phase,sec){
- const{data,error}=await sb.rpc('start_botb_phase',{p_code:state.code,p_pin:state.pin,p_phase:phase,p_duration_sec:sec});
- if(error){toast(friendlyErr(error),'no');return}
- updateHeader(data);toast('Fase diubah ke '+phase.toUpperCase(),'ok')}
+function getTargetCodes(){
+ return state.scope==='all'?state.rooms.map(r=>r.code):[state.code]}
 
- $('#btnMem').onclick=()=>setPhase('mem',25*60);
- $('#btnRec').onclick=()=>setPhase('recall',15*60);
- $('#btnEnd').onclick=async()=>{if(await confirmModal('Akhiri Babak?','Semua tim yang masih mengerjakan akan otomatis disubmit dan babak dihentikan.','Akhiri Babak'))setPhase('done',0)};
+async function runRoomRpc(rpcName,buildArgs){
+ const targets=getTargetCodes();
+ if(!targets.length){toast('Belum ada room target','no');return null}
+ const results=await Promise.all(targets.map(code=>sb.rpc(rpcName,buildArgs(code)).then(res=>({code,...res}))));
+ const failed=results.find(r=>r.error);
+ if(failed){toast(friendlyErr(failed.error),'no');return null}
+ const activeRes=results.find(r=>r.code===state.code);
+ if(activeRes?.data)updateHeader(activeRes.data);
+ await loadAllRooms();
+ return targets}
+
+async function setPhase(phase,sec,label){
+ const targets=getTargetCodes();
+ if(!targets.length){toast('Belum ada room target','no');return}
+ if(state.scope==='all'){
+  if(!await confirmModal(`${label} (${targets.length} Room)?`,`Aksi ini akan mengubah fase seluruh ${targets.length} room secara serentak.`,label))return;
+ }else if(phase==='done'){
+  if(!await confirmModal('Akhiri Babak?','Semua tim yang masih mengerjakan akan otomatis disubmit dan babak dihentikan.','Akhiri Babak'))return;
+ }
+ const done=await runRoomRpc('start_botb_phase',code=>({p_code:code,p_pin:state.pin,p_phase:phase,p_duration_sec:sec}));
+ if(!done)return;
+ toast(state.scope==='all'?`${label} berhasil untuk ${done.length} room`:'Fase diubah ke '+phase.toUpperCase(),'ok')}
+
+ $('#btnMem').onclick=()=>setPhase('mem',25*60,'Mulai Fase Hafal');
+ $('#btnRec').onclick=()=>setPhase('recall',15*60,'Lanjut Recall');
+ $('#btnEnd').onclick=()=>setPhase('done',0,'Akhiri Babak');
  $('#btnAdd1m').onclick=async()=>{
- const{data,error}=await sb.rpc('admin_extend_phase',{p_code:state.code,p_pin:state.pin,p_add_sec:60});
- if(error){toast(friendlyErr(error),'no');return}
- updateHeader(data);toast('+1 menit ditambahkan ke semua device','ok')};
+ const targets=getTargetCodes();
+ if(!targets.length){toast('Belum ada room target','no');return}
+ if(state.scope==='all'&&!await confirmModal(`+1 Menit (${targets.length} Room)?`,`Waktu akan ditambah 60 detik untuk seluruh ${targets.length} room secara serentak.`,'Tambah +1 Menit'))return;
+ const done=await runRoomRpc('admin_extend_phase',code=>({p_code:code,p_pin:state.pin,p_add_sec:60}));
+ if(!done)return;
+ toast(state.scope==='all'?`+1 menit ditambahkan ke ${done.length} room`:'+1 menit ditambahkan ke semua device','ok')};
  $('#btnReset').onclick=async()=>{
- if(!await confirmModal('Reset Room ke Lobby?','Skor dan seluruh jawaban tim di room ini akan dikosongkan dan peserta dikembalikan ke Lobby.','Reset Room'))return;
- const{data,error}=await sb.rpc('admin_reset_room',{p_code:state.code,p_pin:state.pin});
- if(error){toast(friendlyErr(error),'no');return}
- updateHeader(data);await loadTeams();toast('Room direset ke Lobby','ok')};
+ const targets=getTargetCodes();
+ if(!targets.length){toast('Belum ada room target','no');return}
+ const msg=state.scope==='all'
+  ?`Skor dan seluruh jawaban tim di ${targets.length} room akan dikosongkan dan peserta dikembalikan ke Lobby.`
+  :'Skor dan seluruh jawaban tim di room ini akan dikosongkan dan peserta dikembalikan ke Lobby.';
+ if(!await confirmModal(state.scope==='all'?`Reset ${targets.length} Room ke Lobby?`:'Reset Room ke Lobby?',msg,'Reset Room'))return;
+ const done=await runRoomRpc('admin_reset_room',code=>({p_code:code,p_pin:state.pin}));
+ if(!done)return;
+ await loadTeams();
+ toast(state.scope==='all'?`${done.length} room direset ke Lobby`:'Room direset ke Lobby','ok')};
 
  $('#btnCopyLobby').onclick=()=>copyTxt(`${location.origin}/?room=${encodeURIComponent(state.code)}`,'Link gabung umum disalin');
  $('#btnCopyRes').onclick=()=>{

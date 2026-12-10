@@ -273,8 +273,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
     <button class="card" data-go="v-math" style="--c:var(--blue);--t:#fff">
       <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 2</em><h3>Mathematic Puzzle Memories</h3>
       <p>Bebas tim mana saja klik "Jawab" tanpa urutan. Benar terus = giliran tetap.</p>
-      <div class="chips"><span>90 kotak</span><span>maks 15 tim</span><span>giliran 25 dtk</span></div>
-      <div class="go">Main sekarang</div>
+      <div class="chips"><span>90 kotak</span><span>maks 15 tim</span><span>giliran 25 dtk</span><span>khusus panitia</span></div>
+      <div class="go">Buka (Panitia)</div>
     </button>
     <button class="card" data-go="v-recall" style="--c:var(--grn);--t:#14213D">
       <svg class="ic b"><use href="#i-palm"></use></svg><em>Babak 4</em><h3>Sawit Recall</h3>
@@ -285,8 +285,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
     <button class="card" data-go="v-track" style="--c:var(--org);--t:#14213D">
       <svg class="ic b"><use href="#i-grid"></use></svg><em>Babak 5</em><h3>Number Track</h3>
       <p>Tim menekan bel, moderator klik "Jawab", pilih 5 kotak lurus. Ada suara "Jawaban Benar".</p>
-      <div class="chips"><span>grid 8×8</span><span>15 soal</span><span>3 mnt / soal</span></div>
-      <div class="go">Main sekarang</div>
+      <div class="chips"><span>grid 8×8</span><span>15 soal</span><span>3 mnt / soal</span><span>khusus panitia</span></div>
+      <div class="go">Buka (Panitia)</div>
     </button>
   </div>
 </section>
@@ -591,6 +591,19 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
   </div>
 </div>
 
+<div id="hostGateModal" class="modal" hidden>
+  <div class="mbox" style="text-align:left;max-width:380px">
+    <h3>Verifikasi Panitia</h3>
+    <p class="hint" style="margin:.35rem 0 .6rem">Babak ini khusus dioperasikan oleh panitia. Masukkan akun admin untuk melanjutkan.</p>
+    <input id="hgUser" maxlength="24" placeholder="Username (Felich / Sukron / Zulkifli / Khairo)" style="width:100%;margin-bottom:.45rem;font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:11px;padding:.45em .75em;background:var(--bg);color:var(--ink)">
+    <input id="hgPin" type="password" maxlength="32" placeholder="Password admin" style="width:100%;font:800 .95rem Nunito;border:3px solid var(--ink);border-radius:11px;padding:.45em .75em;background:var(--bg);color:var(--ink)">
+    <div class="row" style="justify-content:flex-end;margin-top:.8rem">
+      <button class="btn mini" id="hgCancel">Batal</button>
+      <button class="btn b2 mini" id="hgOk">Verifikasi</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ============================================================
    BATTLE OF THE BRAIN — revisi rapat panitia
@@ -697,21 +710,67 @@ function saveProjState(mode,data){try{const db=JSON.parse(localStorage.getItem(P
 function getProjState(mode){try{return JSON.parse(localStorage.getItem(PROJ_KEY)||'{}')[mode]||null}catch(e){return null}}
 function clearProjState(mode){try{const db=JSON.parse(localStorage.getItem(PROJ_KEY)||'{}');delete db[mode];localStorage.setItem(PROJ_KEY,JSON.stringify(db))}catch(e){}}
 
-/* ---------- navigasi ---------- */
+/* ---------- navigasi & proteksi mode peserta ---------- */
 let curView='v-menu';
-function show(id){$$('.v').forEach(v=>{const on=v.id===id;v.hidden=!on;if(on)revealPanel(v)});curView=id;scrollTo({top:0,behavior:_redMotion()?'auto':'smooth'})}
+function isAdminSession(){try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');return!!(s&&s.username&&s.pin)}catch(e){return false}}
+function isParticipantLocked(){try{return!!sessionStorage.getItem('botb_participant_room')&&!isAdminSession()}catch(e){return false}}
+function applyParticipantLock(){
+ const locked=isParticipantLocked();
+ if($('#btnHome'))$('#btnHome').hidden=locked;
+ const swBack=$('#swSetup [data-back]');if(swBack)swBack.hidden=locked;
+ $$('#menuCards [data-go="v-math"],#menuCards [data-go="v-track"]').forEach(c=>c.hidden=locked);
+}
+async function requirePanitiaGate(onPass){
+ if(isParticipantLocked()){toast('Akses hanya untuk Sawit Recall','no');show('v-recall');showSw('swSetup');return}
+ if(isAdminSession()){onPass();return}
+ if(!sb){toast('Koneksi Supabase tidak tersedia untuk verifikasi panitia','no');return}
+ $('#hgUser').value='';$('#hgPin').value='';
+ openModal($('#hostGateModal'));
+ setTimeout(()=>$('#hgUser').focus(),80);
+ const done=ok=>{
+  closeModal($('#hostGateModal'));
+  $('#hgOk').onclick=null;$('#hgCancel').onclick=null;$('#hgPin').onkeydown=null;
+  if(ok)onPass();
+ };
+ const verify=async()=>{
+  const u=$('#hgUser').value.trim().toLowerCase(),p=$('#hgPin').value.trim();
+  if(!u||!p){toast('Isi username dan password admin','no');return}
+  $('#hgOk').disabled=true;
+  const{data,error}=await sb.rpc('admin_verify_or_create_room',{p_code:($('#pRoomCode')?.value||'BOTB26').toUpperCase(),p_pin:p,p_username:u});
+  $('#hgOk').disabled=false;
+  if(error||!data){toast('Username atau password admin salah','no');return}
+  sessionStorage.setItem('botb_admin',JSON.stringify({code:data.code||'BOTB26',username:u,pin:p}));
+  applyParticipantLock();
+  done(true);
+ };
+ $('#hgOk').onclick=verify;
+ $('#hgCancel').onclick=()=>done(false);
+ $('#hgPin').onkeydown=e=>{if(e.key==='Enter')verify()};
+}
+function show(id){
+ if(isParticipantLocked()&&(id==='v-math'||id==='v-track'||id==='v-menu')){
+  id='v-recall';showSw('swSetup');loadPortalTeams(sessionStorage.getItem('botb_participant_room')||$('#pRoomCode')?.value||'BOTB26');
+ }
+ $$('.v').forEach(v=>{const on=v.id===id;v.hidden=!on;if(on)revealPanel(v)});curView=id;scrollTo({top:0,behavior:_redMotion()?'auto':'smooth'})}
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{FX.click();
- const id=b.dataset.go;show(id);
- if(id==='v-math'){$('#mathSetup').hidden=false;$('#mathPlay').hidden=true;$('#mathRes').hidden=true;revealPanel($('#mathSetup'))}
- if(id==='v-recall'){showSw('swSetup');loadPortalTeams($('#pRoomCode')?.value||'BOTB26')}
- if(id==='v-track'){$('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true;revealPanel($('#ntSetup'))}}));
+ const id=b.dataset.go;
+ if(id==='v-math'){requirePanitiaGate(()=>{show('v-math');$('#mathSetup').hidden=false;$('#mathPlay').hidden=true;$('#mathRes').hidden=true;revealPanel($('#mathSetup'))});return}
+ if(id==='v-track'){requirePanitiaGate(()=>{show('v-track');$('#ntSetup').hidden=false;$('#ntPlay').hidden=true;$('#ntRes').hidden=true;revealPanel($('#ntSetup'))});return}
+ show(id);
+ if(id==='v-recall'){showSw('swSetup');loadPortalTeams($('#pRoomCode')?.value||'BOTB26')}}));
 $$('[data-back]').forEach(b=>b.addEventListener('click',()=>goHome()));
 
 function stopAll(){[math,nt,sw].forEach(o=>['turnIv','sessIv','jedaIv','timerIv'].forEach(k=>{if(o[k]){clearInterval(o[k]);o[k]=null}}))}
 function anythingRunning(){return[math,nt,sw].some(o=>o.turnIv||o.sessIv||o.jedaIv||o.timerIv)}
 async function goHome(){
  if(anythingRunning()&&!await confirmBox('Keluar ke menu?','Babak yang sedang berjalan akan dihentikan dan progres hilang.','Keluar'))return;
- stopAll();closeModal($('#lbOv'));show('v-menu')}
+ stopAll();closeModal($('#lbOv'));
+ if(isParticipantLocked()){
+  show('v-recall');showSw('swSetup');
+  loadPortalTeams(sessionStorage.getItem('botb_participant_room')||$('#pRoomCode')?.value||'BOTB26');
+  return;
+ }
+ show('v-menu')}
  $('#btnHome').onclick=goHome;
  $('#logoHome').addEventListener('click',e=>{e.preventDefault();goHome()});
 addEventListener('beforeunload',e=>{if(anythingRunning()){e.preventDefault();e.returnValue=''}});
@@ -1332,7 +1391,7 @@ function finalizeSw(){
   $('#swNext').innerHTML=last?ic('flag')+' Klasemen Akhir':ic('next')+' Tim Berikutnya';
   $('#swNext').onclick=()=>{last?swRank():(sw.idx++,swBeginTeam())};
  }
- $('#swMenu2').onclick=()=>{rtLeave();stopAll();show('v-menu')}}
+ $('#swMenu2').onclick=()=>{rtLeave();stopAll();goHome()}}
 
 function swRank(){const rank=[...sw.results].sort((a,b)=>b.score-a.score||a.ts-b.ts);
  const r=$('#swRank');r.hidden=false;showSw('swRank');
@@ -1354,7 +1413,7 @@ function swRank(){const rank=[...sw.results].sort((a,b)=>b.score-a.score||a.ts-b
    .then(()=>toast('Hasil disalin ke clipboard','ok'))
    .catch(()=>toast('Gagal menyalin — catat manual','no'))};
  $('#swAgain').onclick=()=>{sw.idx=0;sw.results=[];swBeginTeam()};
- $('#swMenu3').onclick=()=>{stopAll();show('v-menu')}}
+ $('#swMenu3').onclick=()=>{stopAll();goHome()}}
 
  $('#swStart').onclick=()=>{
  $('#swStart').disabled=true;
@@ -1820,7 +1879,7 @@ function rtHandleTeamPhase(room,sub=null){
    sw.phase='done';
    const r=$('#swRes');r.hidden=false;showSw('swRes');
    r.innerHTML=`<div class="panel res"><div class="kicker">SAWIT RECALL SELESAI</div><h2>Babak Diakhiri Panitia</h2><p class="hint">Menunggu instruksi panitia berikutnya.</p><div class="row" style="justify-content:center"><button class="btn" id="swDoneHome">${ic('home')} Menu</button></div></div>`;
-   $('#swDoneHome').onclick=()=>{rtLeave();stopAll();show('v-menu')};
+   $('#swDoneHome').onclick=()=>{rtLeave();stopAll();goHome()};
   }
  }}
 
@@ -1971,7 +2030,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&rt.active
 
  $('#rtJoinBtn').onclick=()=>rtJoinTeam($('#rtJoinCode').value.trim(),$('#rtJoinTeam').value.trim());
  $('#tlTestAudio').onclick=()=>FX.test();
- $('#tlLeave').onclick=()=>{rtLeave();show('v-menu')};
+ $('#tlLeave').onclick=()=>{rtLeave();goHome()};
 
 async function loadPortalTeams(code){
  if(!sb){$('#pPortalHint').textContent='Offline — hubungi panitia.';return}
@@ -2032,10 +2091,23 @@ async function loadTeamsToSetup(code,sel,min,max){
  const p=new URLSearchParams(location.search);
  const room=p.get('room'),team=p.get('team'),view=p.get('view');
  if(room&&$('#pRoomCode'))$('#pRoomCode').value=room.toUpperCase();
- if(view==='math'){show('v-math');$('#mathSetup').hidden=false;if(room)loadTeamsToSetup(room,'#mathTeams',2,15);return}
- if(view==='track'){show('v-track');$('#ntSetup').hidden=false;if(room)loadTeamsToSetup(room,'#ntTeams',2,4);return}
+ if(view==='math'){
+  applyParticipantLock();
+  requirePanitiaGate(()=>{show('v-math');$('#mathSetup').hidden=false;if(room)loadTeamsToSetup(room,'#mathTeams',2,15)});
+  return;
+ }
+ if(view==='track'){
+  applyParticipantLock();
+  requirePanitiaGate(()=>{show('v-track');$('#ntSetup').hidden=false;if(room)loadTeamsToSetup(room,'#ntTeams',2,4)});
+  return;
+ }
+ if(room){
+  try{sessionStorage.setItem('botb_participant_room',room.toUpperCase())}catch(e){}
+ }
+ applyParticipantLock();
  if(room&&team){rtJoinTeam(room,team);return}
  if(room){show('v-recall');showSw('swSetup');loadPortalTeams(room);return}
+ if(isParticipantLocked()){show('v-recall');showSw('swSetup');loadPortalTeams(sessionStorage.getItem('botb_participant_room')||'BOTB26');return}
 })();
 
 /* render awal manajer foto & registrasi PWA Service Worker */

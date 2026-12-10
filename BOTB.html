@@ -272,8 +272,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
   <div class="cards" id="menuCards">
     <button class="card" data-go="v-math" style="--c:var(--blue);--t:#fff">
       <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 2</em><h3>Mathematic Puzzle Memories</h3>
-      <p>Giliran dengan jeda 3 detik, mulai lewat Enter. Benar terus = giliran tetap.</p>
-      <div class="chips"><span>90 kotak</span><span>jeda 3 dtk</span><span>giliran 25 dtk</span></div>
+      <p>Bebas tim mana saja klik "Jawab" tanpa urutan. Benar terus = giliran tetap.</p>
+      <div class="chips"><span>90 kotak</span><span>maks 15 tim</span><span>giliran 25 dtk</span></div>
       <div class="go">Main sekarang</div>
     </button>
     <button class="card" data-go="v-recall" style="--c:var(--grn);--t:#14213D">
@@ -299,10 +299,11 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
       <h3>Cara main</h3>
       <ul class="rules">
         <li>90 kotak berisi 45 pasang ekspresi berhasil sama — semua terbuka dari awal.</li>
-        <li>Pergantian giliran diawali <b>jeda 3 detik</b>, lalu tim menekan <b>ENTER</b> untuk memulai hitung mundur <b>25 detik</b>.</li>
+        <li>Maksimal <b>15 tim</b>. Tidak ada urutan harus Tim 1 — tim mana saja bebas maju dan moderator klik tombol <b>Jawab</b> pada timnya.</li>
+        <li>Setelah klik <b>Jawab</b>, tekan <b>ENTER</b> untuk memulai hitung mundur <b>25 detik</b>.</li>
         <li>Selama 25 detik, <b>jawaban benar berturut-turut tetap dihitung</b> — giliran tetap di tim itu sampai jawaban salah atau waktu habis.</li>
-        <li>Pasangan benar <b>+1 poin</b>, kotak terpakai tak bisa dipilih lagi.</li>
-        <li>Seri poin diputus <b>durasi menjawab</b>: total waktu jawaban benar tercepat menang.</li>
+        <li>Jika salah atau waktu 25 detik habis, giliran kembali terbuka bebas untuk tim mana saja.</li>
+        <li>Pasangan benar <b>+1 poin</b>, kotak terpakai tak bisa dipilih lagi. Seri poin diputus <b>durasi menjawab</b>.</li>
         <li>Selesai saat 45 pasangan ditemukan atau sesi <b>45 menit</b> habis.</li>
       </ul>
       <div class="team-list" id="mathTeams"></div>
@@ -432,7 +433,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
         <div class="rg" id="swSlots"></div>
       </div>
       <div class="sw-pool-pane">
-        <h3>Gambar teracak</h3>
+        <div class="bar" style="margin-bottom:.35rem"><h3 style="margin:0">Gambar teracak</h3><span class="pill" id="swPoolMeta">50 tersedia</span></div>
         <div class="rg" id="swPool"></div>
       </div>
     </div>
@@ -462,6 +463,10 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
       <h2 id="tlTeam">Tim</h2>
       <p class="hint">Menunggu Panitia memulai <b>Fase Hafal</b>. Layar ini akan berpindah otomatis begitu panitia menekan mulai.</p>
       <span class="badge-wait" id="tlPreload">Menyiapkan preload 50 foto TBS…</span>
+      <div style="margin-top:1rem;text-align:left">
+        <h3 style="margin-bottom:.35rem">Tim di Lobby (<span id="tlRosterCount">0</span>)</h3>
+        <div id="tlRoster" class="trows"></div>
+      </div>
       <div class="row" style="justify-content:center;margin-top:1rem">
         <button class="btn b2" id="tlTestAudio"><svg class="ic"><use href="#i-vol"></use></svg> Tes Suara</button>
         <button class="btn" id="tlLeave">Keluar Room</button>
@@ -592,7 +597,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
    Konfigurasi cepat — ubah di sini:
 ============================================================ */
 const CFG={mpmTurn:25, mpmJeda:3, mpmSession:45*60, swMem:25*60, swRecall:15*60, ntPerQ:3*60};
-const TEAM_COLORS=['#FF5D8F','#3A5BFF','#22C58B','#FF7A3D','#8F5DFF','#00B8D9'];
+const TEAM_COLORS=['#FF5D8F','#3A5BFF','#22C58B','#FF7A3D','#8F5DFF','#00B8D9','#E11D48','#D97706','#059669','#0284C7','#7C3AED','#DB2777','#65A30D','#EA580C','#4F46E5'];
 const VOICE_FILE='audio/jawaban-benar.mp3';
 const voiceAudio=(()=>{try{const a=new Audio(VOICE_FILE);a.preload='auto';return a}catch(e){return null}})();
 
@@ -727,12 +732,12 @@ syncThemeIcons();
 function teamInputs(sel,count,min,max){
  const box=$(sel);box.innerHTML='';
  const row=i=>{const d=el('div','trowI');
-  d.innerHTML=`<span class="dot" style="background:${TEAM_COLORS[i%6]}"></span>
+  d.innerHTML=`<span class="dot" style="background:${TEAM_COLORS[i%TEAM_COLORS.length]}"></span>
    <input maxlength="24" placeholder="Tim ${i+1}">
    ${box.children.length>=min?`<button class="btn mini" title="Hapus">${ic('x')}</button>`:''}`;
   d.querySelector('.btn')?.addEventListener('click',()=>{d.remove();renum()});
   box.appendChild(d)};
- const renum=()=>[...box.children].forEach((r,i)=>{r.querySelector('.dot').style.background=TEAM_COLORS[i%6];
+ const renum=()=>[...box.children].forEach((r,i)=>{r.querySelector('.dot').style.background=TEAM_COLORS[i%TEAM_COLORS.length];
   r.querySelector('input').placeholder='Tim '+(i+1)});
  for(let i=0;i<count;i++)row(i);
  return{add(){if(box.children.length>=max){toast('Maksimal '+max+' tim','no');return}row(box.children.length)},
@@ -765,10 +770,10 @@ const MPM_VAL=[
 [40,120,6,96,225,75,22,12,34]];
 const mpmVal=id=>MPM_VAL[+id.slice(1)-1]['ABCDEFGHI'.indexOf(id[0])];
 
-const math={teams:[],turn:0,sel:[],taken:new Set(),busy:false,over:false,paused:false,phase:'idle',
+const math={teams:[],turn:-1,sel:[],taken:new Set(),busy:false,over:false,paused:false,phase:'open',
  turnLeft:CFG.mpmTurn,jedaLeft:CFG.mpmJeda,attemptStart:0,
  sessLeft:CFG.mpmSession,pairsLeft:45,jedaIv:null,turnIv:null,sessIv:null,cells:{}};
-const mathMgr=teamInputs('#mathTeams',3,2,5);
+const mathMgr=teamInputs('#mathTeams',3,2,15);
  $('#mathAddTeam').onclick=()=>{FX.click();mathMgr.add()};
  $('#mathTestAudio').onclick=()=>FX.test();
 
@@ -789,42 +794,54 @@ function buildMathBoard(){const b=$('#mathBoard');b.innerHTML='';math.cells={};
    if(math.taken.has(id))c.classList.add('used');
    c.onclick=()=>mathClick(id);math.cells[id]=c;b.appendChild(c)})})}
 
-function renderMathRows(){$('#mathRows').innerHTML=math.teams.map((t,i)=>`
+function renderMathRows(){
+ const canOpen=math.phase==='open'&&!math.over&&!math.paused;
+ $('#mathRows').innerHTML=math.teams.map((t,i)=>`
  <div class="trow ${i===math.turn&&!math.over?'active':''}">
   <span class="dot" style="background:${t.color}"></span>
-  <span class="nm">${t.name}</span><span class="sc">${t.score}</span>
-  <span class="adj"><button class="btn mini" data-madj="${i},-1" aria-label="Kurangi poin ${t.name}">−</button><button class="btn mini" data-madj="${i},1" aria-label="Tambah poin ${t.name}">+</button></span>
+  <span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
+  <span class="adj"><button class="btn mini" data-madj="${i},-1" aria-label="Kurangi poin ${esc(t.name)}">−</button><button class="btn mini" data-madj="${i},1" aria-label="Tambah poin ${esc(t.name)}">+</button></span>
+  <button class="btn mini ${canOpen?'b2':''}" data-mturn="${i}" ${canOpen?'':'disabled'}>Jawab</button>
  </div>`).join('');
+ $$('[data-mturn]').forEach(b=>b.onclick=()=>mathSelectTeam(+b.dataset.mturn));
  $$('[data-madj]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.madj.split(',').map(Number);
   math.teams[i].score=Math.max(0,math.teams[i].score+d);renderMathRows();saveMathProj()})}
 
 function syncMathPauseUI(){
  $('#mathPauseOv').hidden=!math.paused;
  $('#mathBoardWrap').classList.toggle('paused-wrap',math.paused);
- $('#mathPause').innerHTML=`${ic(math.paused?'play':'pause')} <span>${math.paused?'Lanjut':'Jeda'}</span>`}
+ $('#mathPause').innerHTML=`${ic(math.paused?'play':'pause')} <span>${math.paused?'Lanjut':'Jeda'}</span>`;
+ renderMathRows()}
 
 function renderTurnClock(){if(math.phase!=='running')return;
  const c=$('#turnClock');if(!c)return;
  c.textContent=mmss(Math.max(0,math.turnLeft));
  $('#turnBar').style.width=(Math.max(0,math.turnLeft)/CFG.mpmTurn*100)+'%'}
 
-function renderMathPhase(){const t=math.teams[math.turn];if(!t)return;
- $('#turnCard').style.setProperty('--tc',t.color);
+function renderMathPhase(){
  const c=$('#turnBody');
- if(math.phase==='jeda'){
-  c.innerHTML=`<span class="kicker">GANTI GILIRAN</span>
-   <div class="bigname">${t.name}</div>
-   <span class="pill big">${math.jedaLeft}</span>
-   <p class="hint">Giliran ${t.name} dimulai dalam ${math.jedaLeft} detik…</p>`;
- }else if(math.phase==='armed'){
-  c.innerHTML=`<span class="kicker">GILIRAN SEKARANG</span>
-   <div class="bigname">${t.name}</div>
-   <button class="btn b2" id="turnGo">${ic('play')} Mulai (Enter)</button>
+ if(math.phase==='open'||math.turn<0||!math.teams[math.turn]){
+  $('#turnCard').style.setProperty('--tc','var(--blue)');
+  c.innerHTML=`<span class="kicker">GILIRAN TERBUKA</span>
+   <div class="bigname">Bebas Pilih Tim</div>
+   <p class="hint">Tim mana saja yang siap menjawab silakan langsung maju dan klik tombol <b>Jawab</b> di baris timnya.</p>`;
+  return;
+ }
+ const t=math.teams[math.turn];
+ $('#turnCard').style.setProperty('--tc',t.color);
+ if(math.phase==='armed'){
+  c.innerHTML=`<span class="kicker">TIM SIAP MENJAWAB</span>
+   <div class="bigname">${esc(t.name)}</div>
+   <div class="row" style="justify-content:center;margin:.5rem 0">
+    <button class="btn b2" id="turnGo">${ic('play')} Mulai (Enter)</button>
+    <button class="btn mini" id="turnCancel">Ganti Tim</button>
+   </div>
    <p class="hint">Tekan ENTER untuk memulai hitung mundur 25 detik.</p>`;
   $('#turnGo').onclick=mathBeginClock;
+  $('#turnCancel').onclick=()=>{FX.click();mathToOpen()};
  }else{
   c.innerHTML=`<span class="kicker">GILIRAN SEKARANG</span>
-   <div class="bigname">${t.name}</div>
+   <div class="bigname">${esc(t.name)}</div>
    <span class="pill big" id="turnClock">0:25</span>
    <div class="tbar"><i id="turnBar"></i></div>
    <p class="hint">Pilih 2 kotak dengan hasil sama. Jawaban benar = giliran tetap!</p>`;
@@ -852,21 +869,20 @@ function mathEval(){const[a,b]=math.sel,ca=math.cells[a],cb=math.cells[b];
   renderMathRows();saveMathProj();
   if(math.pairsLeft===0)finishMath(true);
  }else{
-  FX.wrong();toast('Bukan pasangan — ganti giliran','no');
+  FX.wrong();toast('Bukan pasangan — giliran terbuka kembali','no');
   [ca,cb].forEach(c=>c.classList.add('bad'));
   setTimeout(()=>{[ca,cb].forEach(c=>c.classList.remove('bad','sel'));
-   mathToJeda();},520)}}
+   mathToOpen();},520)}}
 
-function mathToJeda(){if(math.over)return;
- math.phase='jeda';math.jedaLeft=CFG.mpmJeda;
- math.turn=(math.turn+1)%math.teams.length;
+function mathSelectTeam(i){if(math.phase!=='open'||math.over||math.paused)return;
+ math.turn=i;math.phase='armed';FX.bell();
+ renderMathRows();renderMathPhase();saveMathProj()}
+
+function mathToOpen(){if(math.over)return;
+ clearInterval(math.jedaIv);math.jedaIv=null;
+ math.phase='open';math.turn=-1;
  math.sel.forEach(id=>math.cells[id]?.classList.remove('sel'));math.sel=[];math.busy=false;
- renderMathRows();renderMathPhase();saveMathProj();
- clearInterval(math.jedaIv);
- math.jedaIv=setInterval(()=>{if(math.over||math.paused)return;
-  math.jedaLeft--;
-  if(math.jedaLeft<=0){clearInterval(math.jedaIv);math.jedaIv=null;math.phase='armed';renderMathPhase()}
-  else renderMathPhase()},1000)}
+ renderMathRows();renderMathPhase();saveMathProj()}
 
 function mathBeginClock(){if(math.phase!=='armed'||math.over||math.paused)return;
  math.phase='running';math.turnLeft=CFG.mpmTurn;math.attemptStart=performance.now();
@@ -874,11 +890,11 @@ function mathBeginClock(){if(math.phase!=='armed'||math.over||math.paused)return
 
 function startMath(names,saved=null){
  if(saved){
-  Object.assign(math,{teams:saved.teams,turn:saved.turn,sel:[],taken:new Set(saved.taken),busy:false,over:false,paused:false,phase:'armed',
+  Object.assign(math,{teams:saved.teams,turn:saved.turn??-1,sel:[],taken:new Set(saved.taken),busy:false,over:false,paused:false,phase:(saved.turn>=0?'armed':'open'),
    turnLeft:saved.turnLeft,sessLeft:saved.sessLeft,pairsLeft:saved.pairsLeft});
  }else{
-  Object.assign(math,{teams:names.map((n,i)=>({name:n,score:0,color:TEAM_COLORS[i%6],times:[]})),
-   turn:0,sel:[],taken:new Set(),busy:false,over:false,paused:false,phase:'idle',
+  Object.assign(math,{teams:names.map((n,i)=>({name:n,score:0,color:TEAM_COLORS[i%TEAM_COLORS.length],times:[]})),
+   turn:-1,sel:[],taken:new Set(),busy:false,over:false,paused:false,phase:'open',
    turnLeft:CFG.mpmTurn,sessLeft:CFG.mpmSession,pairsLeft:45});
  }
  $('#mathSess').textContent=mmss(math.sessLeft);$('#mathSess').classList.toggle('low',math.sessLeft<=60);
@@ -889,14 +905,14 @@ function startMath(names,saved=null){
  math.turnIv=setInterval(()=>{if(math.phase!=='running'||math.over||math.paused)return;
   math.turnLeft--;
   if(math.turnLeft<=5&&math.turnLeft>0)FX.tick();
-  if(math.turnLeft<=0){FX.timeup();toast('25 detik habis — ganti giliran','no');mathToJeda()}
+  if(math.turnLeft<=0){FX.timeup();toast('25 detik habis — giliran terbuka kembali','no');mathToOpen()}
   else renderTurnClock()},1000);
  math.sessIv=setInterval(()=>{if(math.over||math.paused)return;
   math.sessLeft--;$('#mathSess').textContent=mmss(math.sessLeft);$('#mathSess').classList.toggle('low',math.sessLeft<=60);
   if(math.sessLeft%5===0)saveMathProj();
   if(math.sessLeft<=10&&math.sessLeft>0)FX.tick();
   if(math.sessLeft<=0)finishMath(false)},1000);
- if(saved){renderMathPhase();toast('Sesi Babak 2 dilanjutkan','ok')}else mathToJeda();
+ if(saved){renderMathPhase();toast('Sesi Babak 2 dilanjutkan','ok')}else mathToOpen();
  saveMathProj()}
 
  $('#mathAdd1m').onclick=()=>{if(math.over)return;math.sessLeft+=60;$('#mathSess').textContent=mmss(math.sessLeft);$('#mathSess').classList.toggle('low',math.sessLeft<=60);saveMathProj();FX.click();toast('+1 menit ditambahkan','ok')};
@@ -1145,8 +1161,11 @@ function renderRecall(){
   }
   s.appendChild(b);
  }
+ const lockedIds=new Set(sw.slots.slice(0,lo).filter(v=>v!==null));
  const usedIds=new Set(sw.slots.filter(v=>v!==null));
- const poolIds=sw.pool.filter(id=>!usedIds.has(id));
+ const poolIds=sw.pool.filter(id=>!usedIds.has(id)&&!lockedIds.has(id));
+ const poolMeta=$('#swPoolMeta');
+ if(poolMeta)poolMeta.textContent=`${poolIds.length} tersedia${lockedIds.size?` · ${lockedIds.size} terkunci`:''}`;
  const poolItems=poolIds.map((id,idx)=>({src:sw.imgs[id],label:`Gambar Acak (${idx+1}/${poolIds.length})`}));
  const p=$('#swPool');p.innerHTML='';
  poolIds.forEach((id,pIdx)=>{
@@ -1180,13 +1199,17 @@ function swStartRecall(restore=false){sw.phase='recall';clearInterval(sw.timerIv
  showSw('swPlay');
  swStartTimer(CFG.swRecall,$('#swRecallClock'),swTimeUpFinalize)}
 
+function swIsLockedImg(id){const lo=sw.round*10;return sw.slots.slice(0,lo).includes(id)}
 function swPick(id){if(sw.phase!=='recall')return;
+ if(swIsLockedImg(id)){toast('Gambar sudah dipakai & dikunci di ronde sebelumnya','no');return}
  sw.swapSrc=null;
  if(sw.sel===id){sw.sel=null}else{sw.sel=id}
  FX.click();renderRecall()}
 
 function swSlotClick(i){if(sw.phase!=='recall')return;
+ const lo=sw.round*10;if(i<lo||i>=lo+10)return;
  if(sw.sel!==null){
+  if(swIsLockedImg(sw.sel)){toast('Gambar sudah dipakai & dikunci di ronde sebelumnya','no');sw.sel=null;renderRecall();return}
   sw.slots[i]=sw.sel;sw.sel=null;sw.swapSrc=null;FX.click();renderRecall();
  }else if(sw.swapSrc!==null){
   const src=sw.swapSrc;sw.swapSrc=null;
@@ -1199,10 +1222,13 @@ function swSlotClick(i){if(sw.phase!=='recall')return;
 
 function swDrop(i){
  if(dragId===null&&dragFrom===null)return;
- if(sw.phase!=='recall'){dragId=null;dragFrom=null;return}
- if(dragFrom==='pool'){sw.slots[i]=dragId}
- else{const j=dragFrom;
-  if(j!==i){const tmp=sw.slots[i];sw.slots[i]=sw.slots[j];sw.slots[j]=tmp}}
+ const lo=sw.round*10;
+ if(sw.phase!=='recall'||i<lo||i>=lo+10){dragId=null;dragFrom=null;return}
+ if(dragFrom==='pool'){
+  if(swIsLockedImg(dragId)){toast('Gambar sudah dipakai & dikunci di ronde sebelumnya','no');dragId=null;dragFrom=null;return}
+  sw.slots[i]=dragId;
+ }else{const j=dragFrom;
+  if(j!==i&&j>=lo&&j<lo+10){const tmp=sw.slots[i];sw.slots[i]=sw.slots[j];sw.slots[j]=tmp}}
  dragId=null;dragFrom=null;sw.sel=null;sw.swapSrc=null;
  FX.click();renderRecall()}
 
@@ -1239,15 +1265,30 @@ async function swShowLb(){
   const cur={name:sw.teams[sw.idx],color:TEAM_COLORS[sw.idx%6],score:sw.roundScores.slice(0,sw.round+1).reduce((a,b)=>a+b,0),playing:true};
   list=[...done,cur].sort((a,b)=>b.score-a.score);
  }
+ const lo=sw.round*10,rScore=sw.roundScores[sw.round],rSlots=sw.slots.slice(lo,lo+10);
+ const wrongItems=[];
+ rSlots.forEach((got,k)=>{const idx=lo+k;if(got!==idx)wrongItems.push({idx,got})});
  $('#lbBox').innerHTML=`
-  <h3>Leaderboard Sementara — Ronde ${sw.round+1}/5</h3>
-  <p class="hint">Poin terkunci kumulatif.${rt.active?' Waktu server tetap berjalan — segera lanjut ke ronde berikutnya!':' Timer dijeda selama papan ini tampil.'}</p>
+  <h3>Hasil Ronde ${sw.round+1}/5 — Nilai: ${rScore}/10</h3>
+  <p class="hint" style="margin:.2rem 0 .5rem">Klik kotak untuk melihat perbandingan jawaban &amp; kunci seharusnya.${wrongItems.length?` Ada <b>${wrongItems.length}</b> posisi salah/kosong:`:' <b>Sempurna! Semua 10 kotak benar.</b>'}</p>
+  <div class="rg" style="margin-bottom:.5rem">${rSlots.map((id,k)=>{const idx=lo+k;return `
+   <button class="rv ${id===null?'':(id===idx?'ok':'no')}" data-lbrv="${idx}" aria-label="Review slot ${idx+1}">${id!==null?`<img src="${sw.imgs[id]}" alt="">`:''}<span>${idx+1}</span></button>`}).join('')}</div>
+  ${wrongItems.length?`<div class="hint" style="font-size:.82rem;margin-bottom:.75rem">${wrongItems.map(w=>`<span style="display:inline-block;margin:.1rem .35rem .1rem 0;padding:.15rem .45rem;border-radius:8px;background:rgba(255,93,143,.14)"><b>#${w.idx+1}</b>: ${w.got===null?'Kosong':'Pilih #'+(w.got+1)} (benar #${w.idx+1})</span>`).join('')}</div>`:''}
+  <h4 style="margin:.6rem 0 .25rem">Leaderboard Sementara</h4>
+  <p class="hint" style="margin-top:0">Poin terkunci kumulatif.${rt.active?' Waktu server tetap berjalan — segera lanjut ke ronde berikutnya!':' Timer dijeda selama papan ini tampil.'}</p>
   ${list.map((x,i)=>`<div class="rrow"><span class="pos">${i+1}.</span>
    <span class="dot" style="background:${x.color}"></span>
-   <span class="nm">${x.name}${x.playing?' <span class="ts">(tim kamu)</span>':''}</span>
+   <span class="nm">${esc(x.name)}${x.playing?' <span class="ts">(tim kamu)</span>':''}</span>
    <span class="sc">${x.score}/50</span></div>`).join('')}
   <div class="row" style="justify-content:flex-end">
    <button class="btn b2" id="lbGo">${ic('next')} Lanjut Ronde ${sw.round+2}</button></div>`;
+ $('#lbBox').querySelectorAll('[data-lbrv]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.lbrv,got=sw.slots[i];
+  infoBox(`Perbandingan Slot #${i+1}`,`
+   <div class="cmp-grid">
+    <div class="cmp-card"><b>Jawaban Tim</b>${got!==null?`<img src="${sw.imgs[got]}" alt=""><div>Gambar #${got+1}</div>`:`<p class="hint">Kosong</p>`}</div>
+    <div class="cmp-card"><b>Seharusnya</b><img src="${sw.imgs[i]}" alt=""><div>Gambar #${i+1}</div></div>
+   </div>`)});
  openModal($('#lbOv'));
  $('#lbGo').onclick=()=>{
   closeModal($('#lbOv'));
@@ -1395,14 +1436,13 @@ function ntClearVisual(){
  nt.sel.clear();updateSelInfo()}
 
 function renderNtRows(){$('#ntRows').innerHTML=nt.teams.map((t,i)=>{
- const can=nt.phase==='open'&&!nt.locked.has(i)&&!nt.paused;
+ const can=nt.phase==='open'&&!nt.paused;
  const act=nt.active===i&&nt.phase==='answering';
  return `<div class="trow ${act?'active':''}">
   <span class="dot" style="background:${t.color}"></span>
-  <span class="nm">${t.name}</span>
-  ${nt.locked.has(i)?'<span class="lock">TERKUNCI</span>':''}
+  <span class="nm">${esc(t.name)}</span>
   <span class="sc">${t.score}</span>
-  <span class="adj"><button class="btn mini" data-nadj="${i},-1" aria-label="Kurangi poin ${t.name}">−</button><button class="btn mini" data-nadj="${i},1" aria-label="Tambah poin ${t.name}">+</button></span>
+  <span class="adj"><button class="btn mini" data-nadj="${i},-1" aria-label="Kurangi poin ${esc(t.name)}">−</button><button class="btn mini" data-nadj="${i},1" aria-label="Tambah poin ${esc(t.name)}">+</button></span>
   <button class="btn mini ${can?'b2':''}" data-i="${i}" ${can?'':'disabled'}>${ic('bell')} Jawab</button></div>`}).join('');
  $$('#ntRows [data-i]').forEach(b=>b.onclick=()=>ntPress(+b.dataset.i));
  $$('#ntRows [data-nadj]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.nadj.split(',').map(Number);
@@ -1469,7 +1509,7 @@ function ntLoad(i,reserve=false,saved=null){nt.qIdx=i;nt.reserve=reserve;nt.paus
  ntClearVisual();nt.active=-1;nt.phase='open';renderNtRows();updateSelInfo();
  $('#ntHint').textContent='Giliran dibatalkan — bel dibuka kembali.';saveNtProj();FX.click()};
 
-function ntPress(i){if(nt.phase!=='open'||nt.locked.has(i)||nt.paused)return;
+function ntPress(i){if(nt.phase!=='open'||nt.paused)return;
  ntClearVisual();
  nt.active=i;nt.phase='answering';FX.bell();
  $('#ntHint').textContent=nt.teams[i].name+' menjawab — pilih 5 kotak lurus berurutan, lalu tekan "Periksa Jawaban".';
@@ -1498,20 +1538,12 @@ function ntShowAnswer(hl){const q=nt.q,sum=q.path.reduce((s,id)=>s+ntVal(id),0);
   <div class="chain">${q.path.join(' → ')}</div>
   <div class="chain">${q.path.map(id=>(ntVal(id)<0?'('+ntVal(id)+')':ntVal(id))).join(' + ')} = ${q.t}${sum===q.t?' ✓':''}</div>`}
 
-function ntWrong(msg){FX.wrong();nt.locked.add(nt.active);
- toast(msg+' — tim terkunci untuk soal ini','no');
+function ntWrong(msg){FX.wrong();
+ toast(msg+' — tim mana saja bebas menjawab lagi','no');
  nt.sel.forEach(id=>nt.cells[id].classList.add('bad'));
  setTimeout(()=>{ntClearVisual();nt.active=-1;nt.phase='open';
-  $('#ntHint').textContent='Papan dibersihkan — tim lain boleh menjawab (jalur yang sama pun boleh) dengan sisa waktu.';
-  renderNtRows()},500);
- if(nt.locked.size===nt.teams.length){
-  if(nt.reserve){setTimeout(()=>{nt.locked.clear();toast('Semua tim sudah mencoba — putaran berikutnya dibuka lagi untuk semua','no');renderNtRows()},600);return}
-  clearInterval(nt.timerIv);nt.timerIv=null;nt.phase='blocked';
-  if(!nt.reserve)nt.history.push({num:nt.qIdx+1,t:nt.q.t,winner:null,left:nt.left});
-  saveNtProj();
-  setTimeout(()=>{$('#ntHint').textContent='Semua tim sudah mencoba — tidak ada jawaban benar untuk soal ini.';
-   $('#ntKey').hidden=false;$('#ntEndRow').hidden=false;
-   $('#ntNext').innerHTML=nt.qIdx===NT_QS.length-1?ic('flag')+' Hasil akhir':ic('next')+' Soal berikutnya'},600)}}
+  $('#ntHint').textContent='Papan dibersihkan — semua tim (termasuk yang barusan salah) tetap bebas mencoba lagi.';
+  renderNtRows();saveNtProj()},500)}
 
 function ntCorrect(){clearInterval(nt.timerIv);nt.timerIv=null;nt.phase='done';
  FX.correct();announceCorrect();
@@ -1792,6 +1824,20 @@ function rtHandleTeamPhase(room,sub=null){
   }
  }}
 
+async function rtLoadLobbyRoster(){
+ if(!sb||!rt.active||!rt.code)return;
+ const{data}=await sb.from('botb_submissions').select('team_name,team_color,is_joined').eq('room_code',rt.code).eq('is_active',true).order('is_joined',{ascending:false}).order('team_name');
+ if(!data)return;
+ const joinedCnt=data.filter(t=>t.is_joined).length;
+ if($('#tlRosterCount'))$('#tlRosterCount').textContent=`${joinedCnt}/${data.length} hadir`;
+ const box=$('#tlRoster');
+ if(box)box.innerHTML=data.map(t=>`
+  <div class="rrow" style="padding:.4rem .6rem">
+   <span class="dot" style="background:${esc(t.team_color||'#3A5BFF')}"></span>
+   <span class="nm">${esc(t.team_name)}${t.team_name===rt.team?' <small style="color:var(--blue)">(Tim kamu)</small>':''}</span>
+   <span class="ts" style="color:${t.is_joined?'var(--grn)':'var(--mut)'};font-weight:800">${t.is_joined?'Di Lobby':'Belum Masuk'}</span>
+  </div>`).join('')}
+
 async function rtPollTeam(){
  if(!sb||!rt.active||rt.role!=='team')return;
  const[{data:room},{data:sub}]=await Promise.all([
@@ -1799,6 +1845,7 @@ async function rtPollTeam(){
   sb.from('botb_submissions').select('is_active').eq('room_code',rt.code).eq('team_name',rt.team).maybeSingle()
  ]);
  if(sub&&sub.is_active===false){toast('Tim Anda dihapus oleh panitia','no');rtLeave();stopAll();show('v-menu');return}
+ if(!$('#swTeamLobby').hidden)rtLoadLobbyRoster();
  if(room)rtHandleTeamPhase(room)}
 
 async function rtJoinTeam(code,team){
@@ -1811,11 +1858,13 @@ async function rtJoinTeam(code,team){
  const{data:sub}=await sb.from('botb_submissions').upsert({room_code:code,team_name:team,is_joined:true,is_active:true,updated_at:new Date().toISOString()},{onConflict:'room_code,team_name'}).select().single();
  rtLeave();rt.active=true;rt.role='team';rt.code=code;rt.team=team;
  $('#tlCode').textContent=code;$('#tlTeam').textContent=team;
- show('v-recall');showSw('swTeamLobby');rtPreloadTbs();
+ show('v-recall');showSw('swTeamLobby');rtPreloadTbs();rtLoadLobbyRoster();
  rt.chan=sb.channel('botb_team_'+code+'_'+team)
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_rooms',filter:`code=eq.${code}`},p=>rtHandleTeamPhase(p.new))
-  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},p=>{
-   if(p.new.team_name===team&&p.new.is_active===false){toast('Tim Anda dihapus oleh panitia','no');rtLeave();stopAll();show('v-menu')}})
+  .on('postgres_changes',{event:'*',schema:'public',table:'botb_submissions',filter:`room_code=eq.${code}`},p=>{
+   if(p.new?.team_name===team&&p.new?.is_active===false){toast('Tim Anda dihapus oleh panitia','no');rtLeave();stopAll();show('v-menu');return}
+   if(!$('#swTeamLobby').hidden)rtLoadLobbyRoster();
+  })
   .subscribe(st=>pSetConn(st==='SUBSCRIBED'?'ok':'warn',st==='SUBSCRIBED'?'Realtime':'Polling'));
  rt.pollIv=setInterval(rtPollTeam,3000);
  rtHandleTeamPhase(room,sub)}
@@ -1975,7 +2024,7 @@ async function loadTeamsToSetup(code,sel,min,max){
  const box=$(sel);box.innerHTML='';
  data.slice(0,max).forEach((t,i)=>{
   const d=el('div','trowI');
-  d.innerHTML=`<span class="dot" style="background:${TEAM_COLORS[i%6]}"></span><input maxlength="24" value="${t.team_name.replace(/"/g,'&quot;')}" placeholder="Tim ${i+1}">${i>=min?`<button class="btn mini" title="Hapus">${ic('x')}</button>`:''}`;
+  d.innerHTML=`<span class="dot" style="background:${TEAM_COLORS[i%TEAM_COLORS.length]}"></span><input maxlength="24" value="${t.team_name.replace(/"/g,'&quot;')}" placeholder="Tim ${i+1}">${i>=min?`<button class="btn mini" title="Hapus">${ic('x')}</button>`:''}`;
   d.querySelector('.btn')?.addEventListener('click',()=>d.remove());
   box.appendChild(d)})}
 
@@ -1983,7 +2032,7 @@ async function loadTeamsToSetup(code,sel,min,max){
  const p=new URLSearchParams(location.search);
  const room=p.get('room'),team=p.get('team'),view=p.get('view');
  if(room&&$('#pRoomCode'))$('#pRoomCode').value=room.toUpperCase();
- if(view==='math'){show('v-math');$('#mathSetup').hidden=false;if(room)loadTeamsToSetup(room,'#mathTeams',2,5);return}
+ if(view==='math'){show('v-math');$('#mathSetup').hidden=false;if(room)loadTeamsToSetup(room,'#mathTeams',2,15);return}
  if(view==='track'){show('v-track');$('#ntSetup').hidden=false;if(room)loadTeamsToSetup(room,'#ntTeams',2,4);return}
  if(room&&team){rtJoinTeam(room,team);return}
  if(room){show('v-recall');showSw('swSetup');loadPortalTeams(room);return}

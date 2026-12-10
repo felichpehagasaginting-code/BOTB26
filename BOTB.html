@@ -208,6 +208,18 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
 .conn i{width:.55rem;height:.55rem;border-radius:50%;background:var(--grn);display:inline-block}
 .conn.warn i{background:var(--yel)}.conn.err i{background:var(--no)}
 .kbd{display:inline-block;border:2px solid var(--ink);border-radius:6px;padding:0 .35em;font:800 .75rem Nunito;background:var(--card);color:var(--ink)}
+.guide-box{margin-top:1rem;text-align:left;border:3px solid var(--ink);border-radius:16px;padding:.85rem;background:var(--bg)}
+.guide-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.55rem 0 .7rem}
+@media(max-width:640px){.guide-steps{grid-template-columns:repeat(2,1fr)}}
+.guide-step{border:2px solid var(--ink);border-radius:11px;padding:.42rem .55rem;background:var(--card);font-size:.8rem;line-height:1.25}
+.guide-step b{display:block;font:800 .84rem 'Baloo 2',sans-serif;color:var(--blue)}
+.guide-tabs{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.55rem}
+.guide-tab{opacity:.72}
+.guide-tab.active{opacity:1;background:var(--blue);color:#fff}
+.guide-pane{border:2px solid var(--ink);border-radius:12px;padding:.65rem .8rem;background:var(--card);font-size:.88rem}
+.guide-pane ul{margin:.2rem 0 0;padding-left:1.15rem;display:grid;gap:.28rem}
+.guide-ack{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.65rem}
+.guide-ack-ok{font:800 .82rem Nunito;color:var(--ok)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -463,6 +475,29 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
       <h2 id="tlTeam">Tim</h2>
       <p class="hint">Menunggu Panitia memulai <b>Fase Hafal</b>. Layar ini akan berpindah otomatis begitu panitia menekan mulai.</p>
       <span class="badge-wait" id="tlPreload">Menyiapkan preload 50 foto TBS…</span>
+      <div class="guide-box" id="tlGuide">
+        <div class="bar" style="margin-bottom:.25rem">
+          <h3 style="margin:0">Panduan Lengkap Peserta</h3>
+          <span class="ts">Baca sambil menunggu panitia mulai</span>
+        </div>
+        <div class="guide-steps">
+          <div class="guide-step"><b>1. Lobby</b>Tunggu panitia (pindah otomatis)</div>
+          <div class="guide-step"><b>2. Fase Hafal</b>Hafal urutan 50 foto (#1–#50)</div>
+          <div class="guide-step"><b>3. Fase Recall</b>Susun 5 ronde × 10 kotak</div>
+          <div class="guide-step"><b>4. Hasil &amp; Nilai</b>Cek nilai per 10 kotak + skor akhir</div>
+        </div>
+        <div class="guide-tabs" id="tlGuideTabs">
+          <button class="btn mini guide-tab active" data-gtab="flow" type="button">Alur Main</button>
+          <button class="btn mini guide-tab" data-gtab="ctrl" type="button">Cara Susun</button>
+          <button class="btn mini guide-tab" data-gtab="rule" type="button">Nilai &amp; Aturan</button>
+          <button class="btn mini guide-tab" data-gtab="tips" type="button">Tips Penting</button>
+        </div>
+        <div class="guide-pane" id="tlGuideBody"></div>
+        <div class="guide-ack">
+          <span class="guide-ack-ok" id="tlAckStatus">Belum ditandai paham</span>
+          <button class="btn mini b2" id="tlAckBtn" type="button">✓ Saya Sudah Paham</button>
+        </div>
+      </div>
       <div style="margin-top:1rem;text-align:left">
         <h3 style="margin-bottom:.35rem">Tim di Lobby (<span id="tlRosterCount">0</span>)</h3>
         <div id="tlRoster" class="trows"></div>
@@ -698,13 +733,70 @@ function confirmBox(title,msg,yes='Ya, lanjut'){return new Promise(res=>{
 function infoBox(title,html){$('#imTitle').textContent=title;$('#imBody').innerHTML=html;openModal($('#infoModal'))}
 $('#imClose').onclick=()=>closeModal($('#infoModal'));
 $('#infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal')closeModal($('#infoModal'))});
-$('#btnPlayerHelp').onclick=()=>infoBox('Panduan Cepat BOTB',`
- <ul class="rules" style="margin:0">
-  <li><b>Sawit Recall:</b> Klik gambar di kanan lalu klik slot nomor, atau <b>klik dua slot terisi</b> untuk menukar posisi, atau drag &amp; drop. Pakai <b>Kosongkan Ronde</b> untuk mengulang ronde aktif.</li>
-  <li><b>Babak 2 (MPM):</b> Tekan <span class="kbd">Enter</span> saat giliran siap, <span class="kbd">Spasi</span> untuk Jeda/Lanjut.</li>
-  <li><b>Babak 5 (Number Track):</b> <span class="kbd">Spasi</span> buka target/jeda, <span class="kbd">1</span>–<span class="kbd">4</span> pilih tim bel, <span class="kbd">Enter</span> periksa jawaban.</li>
-  <li>Tekan <span class="kbd">Esc</span> kapan saja untuk menutup popup atau membatalkan pilihan kotak.</li>
- </ul>`);
+const SW_GUIDE_TABS={
+ flow:`<b>Alur Dari Awal Sampai Akhir:</b>
+  <ul>
+   <li><b>Di Lobby:</b> Pastikan badge foto di atas sudah <b>50/50 siap di cache</b>. Layar otomatis masuk ke Fase Hafal saat panitia mulai (tidak perlu refresh).</li>
+   <li><b>Fase Hafal:</b> 50 foto TBS (#1–#50) tampil berurutan. Hafalkan nomor urutannya! Klik foto atau ikon <b>🔍</b> untuk memperbesar.</li>
+   <li><b>Fase Recall (5 Ronde):</b> Susun 10 kotak per ronde secara berurutan (Ronde 1: #1–10, Ronde 2: #11–20, …, Ronde 5: #41–50), lalu klik <b>Submit Ronde</b>.</li>
+   <li><b>Selesai:</b> Setelah Ronde 5 disubmit atau waktu habis, skor total (/50) &amp; waktu submit otomatis tersimpan ke panitia.</li>
+  </ul>`,
+ ctrl:`<b>3 Cara Menyusun Gambar di Fase Recall:</b>
+  <ul>
+   <li><b>Klik:</b> Klik 1 gambar di panel kanan, lalu klik slot nomor tujuan di panel kiri.</li>
+   <li><b>Tukar Posisi:</b> Klik 2 slot yang sudah terisi untuk langsung menukar gambarnya.</li>
+   <li><b>Drag &amp; Drop:</b> Seret gambar ke slot, atau seret gambar dari slot kembali ke kanan untuk melepasnya.</li>
+   <li><b>Kosongkan Ronde:</b> Menghapus seluruh isi 10 slot pada ronde yang sedang aktif saja.</li>
+  </ul>`,
+ rule:`<b>Aturan Penilaian &amp; Penguncian:</b>
+  <ul>
+   <li><b>Skor:</b> Setiap posisi tepat bernilai <b>+1 poin</b> (maksimal 50 poin, tanpa pengurangan nilai).</li>
+   <li><b>Gambar Terkunci Permanen:</b> Gambar yang sudah disubmit di suatu ronde <b>tidak dapat dipakai ulang</b> di ronde-ronde berikutnya.</li>
+   <li><b>Review Tiap 10 Kotak:</b> Setiap selesai submit ronde langsung muncul <b>Nilai Ronde (/10)</b>, letak kesalahannya, dan leaderboard sementara.</li>
+   <li><b>Tie-Break:</b> Jika skor sama, tim yang melakukan submit akhir lebih cepat berada di peringkat lebih atas.</li>
+  </ul>`,
+ tips:`<b>Tips Anti-Kendala Saat Lomba:</b>
+  <ul>
+   <li>Jangan tutup tab browser atau keluar dari halaman selama Fase Hafal &amp; Recall berlangsung.</li>
+   <li>Klik <b>Tes Suara</b> di Lobby untuk memastikan notifikasi audio perangkatmu terdengar.</li>
+   <li>Jika koneksi sempat putus, progres tersimpan di perangkat dan akan otomatis mencoba kirim ulang ke server.</li>
+   <li>Jika waktu panitia dijeda, banner jeda akan muncul dan timer otomatis berhenti sementara.</li>
+  </ul>`
+};
+function renderSwGuideTab(key='flow'){
+ const body=$('#tlGuideBody');if(!body)return;
+ body.innerHTML=SW_GUIDE_TABS[key]||SW_GUIDE_TABS.flow;
+ $$('#tlGuideTabs [data-gtab]').forEach(b=>b.classList.toggle('active',b.dataset.gtab===key));
+}
+renderSwGuideTab('flow');
+$$('#tlGuideTabs [data-gtab]').forEach(b=>b.onclick=()=>{FX.click();renderSwGuideTab(b.dataset.gtab)});
+let tlAckDone=false;
+if($('#tlAckBtn'))$('#tlAckBtn').onclick=()=>{
+ tlAckDone=!tlAckDone;
+ $('#tlAckBtn').textContent=tlAckDone?'✓ Sudah Paham (Siap Main)':'✓ Saya Sudah Paham';
+ $('#tlAckBtn').className='btn mini '+(tlAckDone?'b3':'b2');
+ $('#tlAckStatus').textContent=tlAckDone?'Siap! Menunggu panitia memulai Fase Hafal.':'Belum ditandai paham';
+ FX.click();
+};
+$('#btnPlayerHelp').onclick=()=>{
+ if(isParticipantLocked()||curView==='v-recall'){
+  infoBox('Panduan Lengkap Sawit Recall',`
+   <div style="display:grid;gap:.65rem">
+    <div>${SW_GUIDE_TABS.flow}</div>
+    <div>${SW_GUIDE_TABS.ctrl}</div>
+    <div>${SW_GUIDE_TABS.rule}</div>
+    <div>${SW_GUIDE_TABS.tips}</div>
+   </div>`);
+  return;
+ }
+ infoBox('Panduan Cepat Operator BOTB',`
+  <ul class="rules" style="margin:0">
+   <li><b>Sawit Recall:</b> Klik gambar lalu klik slot, klik dua slot terisi untuk menukar, atau drag &amp; drop.</li>
+   <li><b>Babak 2 (MPM):</b> Klik <b>Jawab</b> pada tim mana saja, tekan <span class="kbd">Enter</span> untuk mulai 25 detik, <span class="kbd">Spasi</span> untuk Jeda/Lanjut.</li>
+   <li><b>Babak 5 (Number Track):</b> <span class="kbd">Spasi</span> buka target/jeda, <span class="kbd">1</span>–<span class="kbd">4</span> pilih tim bel, <span class="kbd">Enter</span> periksa jawaban.</li>
+   <li>Tekan <span class="kbd">Esc</span> untuk menutup popup atau membatalkan pilihan kotak.</li>
+  </ul>`);
+};
 const PROJ_KEY='botb_proj_state_v1';
 function saveProjState(mode,data){try{const db=JSON.parse(localStorage.getItem(PROJ_KEY)||'{}');db[mode]={...data,savedAt:Date.now()};localStorage.setItem(PROJ_KEY,JSON.stringify(db))}catch(e){}}
 function getProjState(mode){try{return JSON.parse(localStorage.getItem(PROJ_KEY)||'{}')[mode]||null}catch(e){return null}}

@@ -258,6 +258,7 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
     <span class="conn" id="pConnPill" hidden><i></i><span>Realtime</span></span>
     <button class="btn mini" id="btnPlayerHelp" title="Panduan Singkat">?</button>
     <a class="btn mini" href="/admin" title="Dashboard Admin">Admin</a>
+    <button class="btn mini" id="btnAdminLogout" hidden title="Logout &amp; kunci akses panitia" style="background:var(--pink)">Keluar Admin</button>
     <button class="btn mini" id="btnTheme" title="Ganti tema">
       <svg class="ic" id="icMoon"><use href="#i-moon"></use></svg>
       <svg class="ic" id="icSun" hidden><use href="#i-sun"></use></svg>
@@ -807,11 +808,22 @@ let curView='v-menu';
 function isAdminSession(){try{const s=JSON.parse(sessionStorage.getItem('botb_admin')||'null');return!!(s&&s.username&&s.pin)}catch(e){return false}}
 function isParticipantLocked(){try{return!!sessionStorage.getItem('botb_participant_room')&&!isAdminSession()}catch(e){return false}}
 function applyParticipantLock(){
- const locked=isParticipantLocked();
+ const locked=isParticipantLocked(),adm=isAdminSession();
  if($('#btnHome'))$('#btnHome').hidden=locked;
+ const admLink=document.querySelector('header a[href="/admin"]');if(admLink)admLink.hidden=locked;
+ if($('#btnAdminLogout'))$('#btnAdminLogout').hidden=!adm;
  const swBack=$('#swSetup [data-back]');if(swBack)swBack.hidden=locked;
  $$('#menuCards [data-go="v-math"],#menuCards [data-go="v-track"]').forEach(c=>c.hidden=locked);
 }
+if($('#btnAdminLogout'))$('#btnAdminLogout').onclick=async()=>{
+ if(anythingRunning()&&!await confirmBox('Keluar dari sesi Admin?','Babak yang sedang berjalan akan dihentikan dan akses Babak 3 & 5 dikunci kembali.','Keluar Admin'))return;
+ try{sessionStorage.removeItem('botb_admin')}catch(e){}
+ stopAll();closeModal($('#lbOv'));
+ applyParticipantLock();
+ if(isParticipantLocked()){show('v-recall');showSw('swSetup');loadPortalTeams(sessionStorage.getItem('botb_participant_room')||$('#pRoomCode')?.value||'BOTB26')}
+ else{show('v-menu')}
+ toast('Sesi admin keluar — Babak 3 & 5 terkunci kembali','ok');
+};
 async function requirePanitiaGate(onPass){
  if(isParticipantLocked()){toast('Akses hanya untuk Sawit Recall','no');show('v-recall');showSw('swSetup');return}
  if(isAdminSession()){onPass();return}

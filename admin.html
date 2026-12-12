@@ -890,6 +890,8 @@ $('#btnLogin').onclick=doLogin;
 
 $('#btnLogout').onclick=()=>{
  sessionStorage.removeItem('botb_admin');
+ state.pin='';state.username='';state.role='admin';
+ if($('#inPin'))$('#inPin').value='';
  if(state.chan)sb.removeChannel(state.chan);
  clearInterval(state.iv);clearInterval(state.pollIv);setConn('ok','Siap');
  $('#adminBadge').hidden=true;$('#tabBtnAdmins').hidden=true;

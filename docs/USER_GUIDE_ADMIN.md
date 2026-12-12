@@ -9,7 +9,7 @@ Panduan lengkap penggunaan Dashboard Panitia [`admin.html`](../admin.html) (diak
 1. Buka `/admin`, masukkan **Kode Room** (default `BOTB26`) dan **Password / PIN Panitia** (`itonly`).
 2. Jika room belum ada di database, sistem otomatis membuat room baru.
 3. Sesi login tersimpan di `sessionStorage` (`botb_admin`) sehingga tidak langsung logout saat tab di-refresh.
-4. Header menyediakan indikator koneksi (`Realtime`), tombol **Panduan (`?`)**, **Proyektor Babak 2**, **Proyektor Babak 5**, **Tema**, dan **Keluar**.
+4. Header menyediakan indikator koneksi (`Realtime`), tombol **Panduan (`?`)**, **Babak 3**, **Babak 5**, **Tema**, dan **Keluar**.
 
 > [!NOTE]
 > Pastikan skrip [`docs/SUPABASE_MIGRATION.sql`](./SUPABASE_MIGRATION.sql) sudah dijalankan sekali di **Supabase SQL Editor** agar verifikasi PIN server-side (`itonly`), tombol **Jeda/Lanjutkan**, dan **Hapus Room** berjalan penuh via RPC.
@@ -71,5 +71,5 @@ Panel *collapsible* **Daftar Room Paralel (PIN Sama)** berada tepat di bawah pan
 
 ## 6. Tab Rekap Lintas Babak (`#tabAll`)
 
-- Mengakumulasikan skor dari **Babak 2 (MPM)**, **Babak 4 (Sawit Recall)**, dan **Babak 5 (Number Track)** secara otomatis per tim.
+- Mengakumulasikan skor dari **Babak 3 (MPM)**, **Babak 4 (Sawit Recall)**, dan **Babak 5 (Number Track)** secara otomatis per tim.
 - Dilengkapi tombol **Salin**, **CSV** (`botb-<room>-rekap-lintas-babak.csv`), **Cetak**, dan **Muat Ulang** untuk kebutuhan berita acara penjurian.

@@ -283,8 +283,8 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
   </div>
   <div class="cards" id="menuCards">
     <button class="card" data-go="v-math" style="--c:var(--blue);--t:#fff">
-      <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 2</em><h3>Mathematic Puzzle Memories</h3>
-      <p>Bebas tim mana saja klik "Jawab" tanpa urutan. Benar terus = giliran tetap.</p>
+      <svg class="ic b"><use href="#i-puzzle"></use></svg><em>Babak 3</em><h3>Mathematic Puzzle Memories</h3>
+      <p>Bebas tim mana saja klik "Jawab" tanpa urutan. Penilaian gabungan pasangan &amp; kecepatan waktu.</p>
       <div class="chips"><span>90 kotak</span><span>maks 15 tim</span><span>giliran 25 dtk</span><span>khusus panitia</span></div>
       <div class="go">Buka (Panitia)</div>
     </button>
@@ -303,24 +303,24 @@ main{max-width:1000px;margin:0 auto;padding:1.2rem}
   </div>
 </section>
 
-<!-- ============ BABAK 2 : MPM ============ -->
+<!-- ============ BABAK 3 : MPM ============ -->
 <section class="v" id="v-math" hidden>
   <div id="mathSetup">
-    <div class="bar"><h2><svg class="ic"><use href="#i-puzzle"></use></svg> Babak 2 — Mathematic Puzzle Memories</h2><button class="btn" data-back>← Menu</button></div>
+    <div class="bar"><h2><svg class="ic"><use href="#i-puzzle"></use></svg> Babak 3 — Mathematic Puzzle Memories</h2><button class="btn" data-back>← Menu</button></div>
     <div class="panel">
-      <h3>Cara main</h3>
+      <h3>Cara main &amp; Penilaian</h3>
       <ul class="rules">
-        <li>90 kotak berisi 45 pasang ekspresi berhasil sama — semua terbuka dari awal.</li>
+        <li>90 kotak berisi 45 pasang ekspresi bernilai sama — semua terbuka dari awal.</li>
         <li>Maksimal <b>15 tim</b>. Tidak ada urutan harus Tim 1 — tim mana saja bebas maju dan moderator klik tombol <b>Jawab</b> pada timnya.</li>
         <li>Setelah klik <b>Jawab</b>, tekan <b>ENTER</b> untuk memulai hitung mundur <b>25 detik</b>.</li>
         <li>Selama 25 detik, <b>jawaban benar berturut-turut tetap dihitung</b> — giliran tetap di tim itu sampai jawaban salah atau waktu habis.</li>
         <li>Jika salah atau waktu 25 detik habis, giliran kembali terbuka bebas untuk tim mana saja.</li>
-        <li>Pasangan benar <b>+1 poin</b>, kotak terpakai tak bisa dipilih lagi. Seri poin diputus <b>durasi menjawab</b>.</li>
+        <li><b>Penilaian Anti-Seri (Skor + Waktu):</b> Setiap pasangan benar bernilai <b>100 poin + bonus kecepatan</b> (hingga <b>+25 poin</b> sesuai sisa detik menjawab). Makin cepat menjawab, makin tinggi skornya!</li>
         <li>Selesai saat 45 pasangan ditemukan atau sesi <b>45 menit</b> habis.</li>
       </ul>
       <div class="team-list" id="mathTeams"></div>
       <div id="mathResume" class="resume-bar" hidden>
-        <div class="rinfo">Ada sesi Babak 2 yang tersimpan sebelumnya.</div>
+        <div class="rinfo">Ada sesi Babak 3 yang tersimpan sebelumnya.</div>
         <button class="btn b2 mini" id="mathResumeBtn">Lanjutkan Sesi</button>
         <button class="btn mini" id="mathResumeClr">Hapus</button>
       </div>
@@ -792,7 +792,7 @@ $('#btnPlayerHelp').onclick=()=>{
  infoBox('Panduan Cepat Operator BOTB',`
   <ul class="rules" style="margin:0">
    <li><b>Sawit Recall:</b> Klik gambar lalu klik slot, klik dua slot terisi untuk menukar, atau drag &amp; drop.</li>
-   <li><b>Babak 2 (MPM):</b> Klik <b>Jawab</b> pada tim mana saja, tekan <span class="kbd">Enter</span> untuk mulai 25 detik, <span class="kbd">Spasi</span> untuk Jeda/Lanjut.</li>
+   <li><b>Babak 3 (MPM):</b> Klik <b>Jawab</b> pada tim mana saja, tekan <span class="kbd">Enter</span> untuk mulai 25 detik, <span class="kbd">Spasi</span> untuk Jeda/Lanjut.</li>
    <li><b>Babak 5 (Number Track):</b> <span class="kbd">Spasi</span> buka target/jeda, <span class="kbd">1</span>–<span class="kbd">4</span> pilih tim bel, <span class="kbd">Enter</span> periksa jawaban.</li>
    <li>Tekan <span class="kbd">Esc</span> untuk menutup popup atau membatalkan pilihan kotak.</li>
   </ul>`);
@@ -895,7 +895,7 @@ function teamInputs(sel,count,min,max){
   names(){return[...box.querySelectorAll('input')].map((v,i)=>v.value.trim()||'Tim '+(i+1))}}}
 
 /* ============================================================
-   BABAK 2 — MATHEMATIC PUZZLE MEMORIES
+   BABAK 3 — MATHEMATIC PUZZLE MEMORIES
 ============================================================ */
 const MPM_EXPR=[
 ['3⁴','12²','13²','12 × 6','0,6 × 100','9 × 6','6 × 3','2/3 × 90','1/2 × 66'],
@@ -945,15 +945,17 @@ function buildMathBoard(){const b=$('#mathBoard');b.innerHTML='';math.cells={};
    if(math.taken.has(id))c.classList.add('used');
    c.onclick=()=>mathClick(id);math.cells[id]=c;b.appendChild(c)})})}
 
+const mathTotMs=t=>(t.times||[]).reduce((s,x)=>s+x,0);
 function renderMathRows(){
  const canOpen=math.phase==='open'&&!math.over&&!math.paused;
- $('#mathRows').innerHTML=math.teams.map((t,i)=>`
- <div class="trow ${i===math.turn&&!math.over?'active':''}">
-  <span class="dot" style="background:${t.color}"></span>
-  <span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
-  <span class="adj"><button class="btn mini" data-madj="${i},-1" aria-label="Kurangi poin ${esc(t.name)}">−</button><button class="btn mini" data-madj="${i},1" aria-label="Tambah poin ${esc(t.name)}">+</button></span>
-  <button class="btn mini ${canOpen?'b2':''}" data-mturn="${i}" ${canOpen?'':'disabled'}>Jawab</button>
- </div>`).join('');
+ $('#mathRows').innerHTML=math.teams.map((t,i)=>{
+  const psg=t.pairs??(t.times?t.times.length:0),ms=mathTotMs(t);
+  return `<div class="trow ${i===math.turn&&!math.over?'active':''}">
+   <span class="dot" style="background:${t.color}"></span>
+   <span class="nm">${esc(t.name)} <small style="color:var(--mut);font-weight:700">(${psg} psg${ms?` · ${fmtT(ms)}`:''})</small></span><span class="sc">${t.score}</span>
+   <span class="adj"><button class="btn mini" data-madj="${i},-10" aria-label="Kurangi poin ${esc(t.name)}">−</button><button class="btn mini" data-madj="${i},10" aria-label="Tambah poin ${esc(t.name)}">+</button></span>
+   <button class="btn mini ${canOpen?'b2':''}" data-mturn="${i}" ${canOpen?'':'disabled'}>Jawab</button>
+  </div>`}).join('');
  $$('[data-mturn]').forEach(b=>b.onclick=()=>mathSelectTeam(+b.dataset.mturn));
  $$('[data-madj]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.madj.split(',').map(Number);
   math.teams[i].score=Math.max(0,math.teams[i].score+d);renderMathRows();saveMathProj()})}
@@ -1008,13 +1010,18 @@ function mathClick(id){if(math.phase!=='running'||math.over||math.busy||math.pau
 
 function mathEval(){const[a,b]=math.sel,ca=math.cells[a],cb=math.cells[b];
  if(mpmVal(a)===mpmVal(b)){
-  const t=math.teams[math.turn];t.score++;
-  t.times.push(performance.now()-math.attemptStart);
+  const t=math.teams[math.turn];
+  const elapsedMs=Math.max(0,performance.now()-math.attemptStart);
+  const speedBonus=Math.max(0,Math.round(CFG.mpmTurn-(elapsedMs/1000)));
+  const gained=100+speedBonus;
+  t.pairs=(t.pairs||0)+1;
+  t.score+=gained;
+  t.times.push(elapsedMs);
   math.attemptStart=performance.now();
   math.taken.add(a);math.taken.add(b);
   [ca,cb].forEach(c=>{c.classList.remove('sel');c.classList.add('used','ok');
    c.style.setProperty('--tc',t.color);setTimeout(()=>c.classList.remove('ok'),650)});
-  FX.correct();announceCorrect();
+  FX.correct();announceCorrect(`+${gained} POIN (${fmtT(elapsedMs)})`,'Jawaban benar');
   math.sel=[];math.busy=false;math.pairsLeft--;
   $('#mathPairs').textContent=math.pairsLeft+' pasang';
   renderMathRows();saveMathProj();
@@ -1044,7 +1051,7 @@ function startMath(names,saved=null){
   Object.assign(math,{teams:saved.teams,turn:saved.turn??-1,sel:[],taken:new Set(saved.taken),busy:false,over:false,paused:false,phase:(saved.turn>=0?'armed':'open'),
    turnLeft:saved.turnLeft,sessLeft:saved.sessLeft,pairsLeft:saved.pairsLeft});
  }else{
-  Object.assign(math,{teams:names.map((n,i)=>({name:n,score:0,color:TEAM_COLORS[i%TEAM_COLORS.length],times:[]})),
+  Object.assign(math,{teams:names.map((n,i)=>({name:n,score:0,pairs:0,color:TEAM_COLORS[i%TEAM_COLORS.length],times:[]})),
    turn:-1,sel:[],taken:new Set(),busy:false,over:false,paused:false,phase:'open',
    turnLeft:CFG.mpmTurn,sessLeft:CFG.mpmSession,pairsLeft:45});
  }
@@ -1063,7 +1070,7 @@ function startMath(names,saved=null){
   if(math.sessLeft%5===0)saveMathProj();
   if(math.sessLeft<=10&&math.sessLeft>0)FX.tick();
   if(math.sessLeft<=0)finishMath(false)},1000);
- if(saved){renderMathPhase();toast('Sesi Babak 2 dilanjutkan','ok')}else mathToOpen();
+ if(saved){renderMathPhase();toast('Sesi Babak 3 dilanjutkan','ok')}else mathToOpen();
  saveMathProj()}
 
  $('#mathAdd1m').onclick=()=>{if(math.over)return;math.sessLeft+=60;$('#mathSess').textContent=mmss(math.sessLeft);$('#mathSess').classList.toggle('low',math.sessLeft<=60);saveMathProj();FX.click();toast('+1 menit ditambahkan','ok')};
@@ -1091,13 +1098,13 @@ function finishMath(done){stopAll();math.over=true;math.phase='over';FX.win();cl
  const r=$('#mathRes');r.hidden=false;revealPanel(r);
  r.innerHTML=`<div class="panel res">
   <div class="kicker">${done?'SEMUA PASANGAN DITEMUKAN':'SESI BERAKHIR'}</div>
-  <h2>Hasil Babak 2</h2>
-  <div class="champ">${ic('trophy')} JUARA: ${rank[0].name} — ${rank[0].score} poin</div>
+  <h2>Hasil Babak 3</h2>
+  <div class="champ">${ic('trophy')} JUARA: ${esc(rank[0].name)} — ${rank[0].score} poin</div>
   ${rank.map((t,i)=>`<div class="rrow"><span class="pos">${i+1}.</span>
    <span class="dot" style="background:${t.color}"></span>
-   <span class="nm">${t.name}</span><span class="sc">${t.score}</span>
-   <span class="ts">${t.times.length?`total ${fmtT(tot(t))} · tercepat ${fmtT(Math.min(...t.times))}`:'—'}</span></div>`).join('')}
-  ${tieWin?`<p class="hint">${ic('bolt')} Seri poin — ${rank[0].name} menang tie-break kecepatan (total ${fmtT(tot(rank[0]))} vs ${fmtT(tot(rank[1]))}).</p>`:''}
+   <span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
+   <span class="ts">${t.times.length?`${t.pairs??t.times.length} pasang · total ${fmtT(tot(t))} · tercepat ${fmtT(Math.min(...t.times))}`:'—'}</span></div>`).join('')}
+  ${tieWin?`<p class="hint">${ic('bolt')} Seri poin — ${esc(rank[0].name)} menang tie-break kecepatan (total ${fmtT(tot(rank[0]))} vs ${fmtT(tot(rank[1]))}).</p>`:''}
   ${tieStuck?'<p class="hint">Seri poin &amp; waktu sama — keputusan akhir oleh panitia.</p>':''}
   <div class="row" style="justify-content:center">
    <button class="btn b2" id="mathAgain">${ic('refresh')} Ulangi Sesi</button>

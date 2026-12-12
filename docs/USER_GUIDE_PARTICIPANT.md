@@ -15,13 +15,13 @@ Panduan penggunaan aplikasi utama [`BOTB.html`](../BOTB.html) (diakses di `/`) u
   - Selama Fase Hafal dan Fase Recall berlangsung, **Screen Wake Lock** aktif otomatis untuk mencegah layar perangkat terkunci sendiri (*auto-sleep*).
   - Peringatan penutupan tab (`beforeunload`) mencegah peserta tidak sengaja menutup browser di tengah pengerjaan.
 - **Deep-Link Proyektor & Room**:
-  - `/?view=math&room=KODE` → Langsung membuka Babak 2 (MPM).
+  - `/?view=math&room=KODE` → Langsung membuka Babak 3 (MPM).
   - `/?view=track&room=KODE` → Langsung membuka Babak 5 (Number Track).
   - `/?room=KODE&team=NAMA_TIM` → Langsung masuk ke Lobby tim pada Babak 4 (Sawit Recall).
 
 ---
 
-## 2. Babak 2 — Mental Palm Math (MPM)
+## 2. Babak 3 — Mathematic Puzzle Memories (MPM)
 
 Digunakan pada layar proyektor/moderator dengan konfigurasi default:
 - **Waktu per giliran**: `25 detik` (`CFG.mpmTurn`)

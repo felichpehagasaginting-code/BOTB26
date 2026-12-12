@@ -11,7 +11,7 @@ Aplikasi dibangun tanpa *build step* (Vanilla HTML, CSS, dan JavaScript ES6+) ag
 - **[`shared.js`](../shared.js)** (`window.BOTB_SHARED`):
   - Menyimpan konfigurasi Supabase (`SB_URL`, `SB_KEY`), daftar 50 aset WebP (`TBS_IMGS`), palet warna tim (`COLORS`), dan fungsi sanitasi HTML `esc()` agar tidak ada duplikasi antar halaman.
 - **[`BOTB.html`](../BOTB.html)**:
-  - **Views (`.v`)**: `#v-menu` (Menu Utama), `#v-math` (Babak 2 — MPM), `#v-recall` (Babak 4 — Sawit Recall), dan `#v-track` (Babak 5 — Number Track).
+  - **Views (`.v`)**: `#v-menu` (Menu Utama), `#v-math` (Babak 3 — MPM), `#v-recall` (Babak 4 — Sawit Recall), dan `#v-track` (Babak 5 — Number Track).
   - **Sub-fase Sawit Recall (`showSw`)**: `#swSetup`, `#swHostDash`, `#swTeamLobby`, `#swMem`, `#swPlay`, `#swRes`, `#swRank`, ditambah `#swPauseBanner` saat timer dijeda panitia.
   - **Lightbox Gambar (`#imgLb`)**: Mendukung zoom `1×`–`4×`, *pointer drag pan*, navigasi `←`/`→`, dan tombol `🔍` (`.zbtn`) non-destruktif di `#swPool` dan `#swSlots`.
 - **[`admin.html`](../admin.html)**:
@@ -40,7 +40,7 @@ Project terhubung ke Supabase (`https://ceeguksohitnqksfksdw.supabase.co`) melal
 | :--- | :--- |
 | `botb_rooms` | Menyimpan status room (`code`, `host_pin`, `phase`: `lobby`/`mem`/`recall`/`done`, `phase_ends_at`, serta kolom `is_paused` dan `paused_remaining_sec`). |
 | `botb_submissions` | Menyimpan daftar tim resmi per room (`team_name`, `team_color`, `is_joined`, `is_active`), progres slot (`slots` array 50 elemen, `filled_count`, `current_round`, `round_scores`), skor total (`score`), dan waktu submit server (`submitted_at`). |
-| `botb_round_results` | Menyimpan rekap skor lintas babak (`room_code`, `round_key`: `mpm`/`nt`, `team_name`, `score`) dari mode Proyektor Babak 2 & Babak 5. |
+| `botb_round_results` | Menyimpan rekap skor lintas babak (`room_code`, `round_key`: `mpm`/`nt`, `team_name`, `score`) dari mode Proyektor Babak 3 & Babak 5. |
 
 ### Fungsi RPC Supabase
 
@@ -67,7 +67,7 @@ Project terhubung ke Supabase (`https://ceeguksohitnqksfksdw.supabase.co`) melal
 - **Screen Wake Lock & `beforeunload` Guard**: Saat peserta berada di fase `mem`/`recall`, browser menjaga layar tetap menyala (`navigator.wakeLock.request('screen')`) dan menampilkan konfirmasi jika tab hendak ditutup.
 - **Pemulihan Lokal (`localStorage`)**:
   - `botb_sw_recovery_v1`: Menyimpan state Sawit Recall aktif (`room`, `team`, `round`, `roundScores`, `slots`, `pool`).
-  - `botb_proj_state_v1`: Menyimpan sesi berjalan Proyektor Babak 2 & Babak 5.
+  - `botb_proj_state_v1`: Menyimpan sesi berjalan Proyektor Babak 3 & Babak 5.
 - **PWA (`manifest.json` + `sw.js`)**:
   - Mendukung mode *standalone* (*Add to Home Screen*) agar layar HP lebih lega.
   - Service Worker [`sw.js`](../sw.js) memakai strategi **Cache-First** untuk `/tbs/*.webp` & `/audio/*` dan **Network-First** untuk HTML/JS.
